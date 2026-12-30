@@ -1,10 +1,13 @@
 import "server-only";
 import { randomInt, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { DOMAIN_PRICE, LIMITS, money, PLANS, priceFor, SNAPSHOT_LIMIT, QUOTAS } from "@/lib/catalog";
-import type { Account, ActivityKind, FormState, User, Wallet } from "@/lib/types";
+import type { Account, ActivityKind, FormState, Invoice, User, Wallet } from "@/lib/types";
 import { env } from "../env";
 import { verifyTotp } from "../totp";
-import { ago, ahead, seed, token } from "./seed";
+import { COUPONS, couponError, REFERRAL, daysPast, resellerSales, round2, tierFor } from "@/lib/policy";
+import { COMMISSION } from "@/lib/catalog";
+import { settle } from "./lifecycle";
+import { ago, ahead, incidents, seed, token } from "./seed";
 import { platformMock } from "./platform-mock";
 import type { Backend } from "./types";
 
@@ -14,7 +17,7 @@ interface ResetTicket { code: string; expires: number }
 interface Store { version: number; users: Map<string, UserRecord>; byEmail: Map<string, string>; resets: Map<string, ResetTicket> }
 
 // Bump when the account shape changes so a hot-reloaded server never serves stale records.
-const STORE_VERSION = 8;
+const STORE_VERSION = 10;
 
 // Kept on globalThis so data survives hot reloads. It resets when the process restarts.
 const g = globalThis as unknown as { __demoAccounts?: Store };
@@ -46,6 +49,7 @@ const byEmail = (email: string) => {
 function acct(userId: string) {
   const record = store().users.get(userId);
   if (!record) throw new Error("Unknown user");
+  settle(record.account, incidents(), { log, invoice, credit });
   return record.account;
 }
 
@@ -64,15 +68,47 @@ function log(a: Account, kind: ActivityKind, action: string, detail: string, hre
   if (a.activity.length > 60) a.activity.length = 60;
 }
 
-function invoice(a: Account, service: string, amount: number, pay: boolean) {
-  const paid = pay && a.balance >= amount;
-  if (paid) a.balance -= amount;
-  a.invoices.unshift({ id: `MV${100113 + a.invoices.length}`, service, date: ago(0), due: ahead(7), amount, status: paid ? "paid" : "unpaid" });
-  return paid;
+/** The only place an invoice is paid from the wallet, so referral commission is never missed. */
+function pay(a: Account, inv: Invoice) {
+  const from = inv.b2b ? "b2bBalance" : "balance";
+  if (inv.status !== "unpaid" || a[from] < inv.amount) return false;
+  a[from] = round2(a[from] - inv.amount);
+  inv.status = "paid";
+  if (inv.b2b) ledger(a, "debit", inv.amount, `Order ${inv.id}`, inv.service);
+  // Late fees and resize charges earn nothing.
+  if (a.referrer && !inv.noCommission && !inv.b2b && daysPast(a.referrer.at) <= REFERRAL.windowDays) {
+    commission(a, Math.round((inv.amount - (inv.lateFee ?? 0)) * REFERRAL.rate));
+  }
+  return true;
+}
+
+function commission(from: Account, amount: number) {
+  const referrer = from.referrer && store().users.get(from.referrer.id)?.account;
+  if (referrer && amount) referrer.commissions.push({ from: from.referrer!.customer, at: ago(0), amount });
+}
+
+/** Takes back commission when money is credited to the referred customer. Never more than they earned the referrer. */
+function reverseCommission(a: Account, credit: number) {
+  const referrer = a.referrer && store().users.get(a.referrer.id)?.account;
+  if (!referrer) return;
+  const earned = referrer.commissions.filter((c) => c.from === a.referrer!.customer).reduce((n, c) => n + c.amount, 0);
+  commission(a, -Math.min(earned, Math.round(credit * REFERRAL.rate)));
+}
+
+function credit(a: Account, b2b: boolean, amount: number, reference: string, description: string) {
+  const to = b2b ? "b2bBalance" : "balance";
+  a[to] = round2(a[to] + amount);
+  if (b2b) ledger(a, "credit", amount, reference, description);
+}
+
+function invoice(a: Account, service: string, amount: number, payNow: boolean, extra: Partial<Invoice> = {}) {
+  const inv: Invoice = { id: `MV${100113 + a.invoices.length}`, service, date: ago(0), due: ahead(7), amount, status: "unpaid", ...extra };
+  a.invoices.unshift(inv);
+  return payNow && pay(a, inv);
 }
 
 export const mockBackend: Backend = {
-  ...platformMock({ acct, log, invoice }),
+  ...platformMock({ acct, log, invoice, pay, credit, reverseCommission }),
   async verifyCredentials(email, password) {
     const record = byEmail(email);
     return record && passwordMatches(record.passwordHash, password) ? record.user : null;
@@ -81,13 +117,18 @@ export const mockBackend: Backend = {
     const { DEMO_EMAIL } = env();
     return (DEMO_EMAIL && byEmail(DEMO_EMAIL)?.user) || null;
   },
-  async registerAccount({ name, email, mobile, password }) {
+  async registerAccount({ name, email, mobile, password, ref }) {
     const key = email.trim().toLowerCase();
     if (store().byEmail.has(key)) return { error: "An account with this email already exists. Sign in instead." };
     const id = `usr-${short()}`;
     const user: User = { id, name, email };
     // Demo accounts share the sample workspace so every page has data to explore.
     const account = seed({ name, billingEmail: email, mobile });
+    const referrer = ref ? store().users.get(ref) : undefined;
+    if (referrer) {
+      account.referrer = { id: referrer.user.id, at: ago(0), customer: id };
+      account.profile.referredBy = referrer.user.name;
+    }
     store().users.set(id, { user, account, passwordHash: hashPassword(password) });
     store().byEmail.set(key, id);
     return { user };
@@ -111,6 +152,17 @@ export const mockBackend: Backend = {
 
   async getUser(userId) { return store().users.get(userId)?.user ?? null; },
   async getAccount(userId) { return acct(userId); },
+  async getIncidents() { return incidents(); },
+  async getReferralSummary(userId) {
+    const a = acct(userId);
+    const total = a.commissions.reduce((n, c) => n + c.amount, 0);
+    return {
+      signUps: [...store().users.values()].filter((r) => r.account.referrer?.id === userId).length,
+      paying: new Set(a.commissions.map((c) => c.from)).size,
+      earned: a.commissionPaid,
+      pending: Math.max(0, total - a.commissionPaid),
+    };
+  },
   async checkPassword(userId, password) {
     const record = store().users.get(userId);
     return !!record && passwordMatches(record.passwordHash, password);
@@ -131,13 +183,30 @@ export const mockBackend: Backend = {
     const plan = PLANS.find((p) => p.id === order.planId);
     if (!plan) return fail("Unknown plan.");
     if (a.services.length >= QUOTAS.servers) return fail("Server limit reached.");
-    if (order.coupon && order.coupon !== "DEMO10") return fail("That coupon is not valid.");
-    const price = priceFor(plan, order.cycle) * (order.coupon ? 0.9 : 1);
+    if (a.services.some((s) => s.suspended)) return fail("Pay your overdue invoices before ordering a new server.");
+    if (a.services.some((s) => s.hostname === order.hostname)) return { errors: { hostname: ["That hostname is already used"] } };
+    let discount: { code: string; percent: number } | undefined;
+    let reseller: { discount: number } | undefined;
+    if (order.reseller) {
+      if (order.cycle === "hourly") return fail("Reseller orders are billed monthly or yearly.");
+      if (order.coupon) return fail("Coupons do not apply to reseller orders.");
+      reseller = { discount: round2(COMMISSION[plan.processor] + tierFor(resellerSales(a.ledger)).bonus) };
+    } else if (order.coupon) {
+      const coupon = COUPONS.find((c) => c.code === order.coupon);
+      const total = [...store().users.values()].reduce((n, r) => n + (r.account.couponUses[order.coupon!] ?? 0), 0);
+      const error = couponError(coupon, { mine: a.couponUses[order.coupon] ?? 0, total, hasOrdered: !!a.hasOrdered });
+      if (error) return fail(error);
+      discount = { code: coupon!.code, percent: coupon!.percent };
+    }
+    const price = round2(priceFor(plan, order.cycle) * (1 - (reseller?.discount ?? discount?.percent ?? 0)));
+    if (reseller && a.b2bBalance < price) return fail(`You need ${money(price)} of B2B credit. Transfer credit first.`);
     const id = `srv-${short()}`;
     const address = `203.0.113.${100 + a.services.length}`;
-    a.services.push({ id, hostname: order.hostname, ip: address, region: order.region, plan: plan.name, processor: plan.processor, os: order.os, cycle: order.cycle, price, nextDue: ahead(order.cycle === "yearly" ? 365 : order.cycle === "monthly" ? 30 : 1), status: "running", cpu: [0, 0, 0, 0, 0, 0, 0, 0, 4, 9], ramUsed: 12, diskUsed: 6, snapshots: [], autoBackup: false });
+    a.services.push({ id, hostname: order.hostname, ip: address, region: order.region, plan: plan.name, processor: plan.processor, os: order.os, cycle: order.cycle, price, nextDue: ahead(order.cycle === "yearly" ? 365 : order.cycle === "monthly" ? 30 : 1), status: "running", cpu: [0, 0, 0, 0, 0, 0, 0, 0, 4, 9], ramUsed: 12, diskUsed: 6, snapshots: [], autoBackup: false, createdAt: new Date().toISOString(), discount, reseller });
+    a.hasOrdered = true;
+    if (discount) a.couponUses[discount.code] = (a.couponUses[discount.code] ?? 0) + 1;
     a.ips.push({ address, location: order.region, ptr: `${order.hostname}.` });
-    const paid = invoice(a, `VPS - ${address}`, price, true);
+    const paid = invoice(a, `VPS - ${address}`, price, true, { serviceId: id, b2b: !!reseller });
     log(a, "server", "Server deployed", `${order.hostname} · ${plan.name} (${order.region}, ${order.cycle})`, `/servers/${id}`);
     return { ...ok(paid ? "Server deployed and paid from balance." : "Server deployed. An invoice is waiting."), serviceId: id };
   },
@@ -145,6 +214,7 @@ export const mockBackend: Backend = {
     const a = acct(userId);
     const s = a.services.find((x) => x.id === serviceId);
     if (!s) return fail("Service not found.");
+    if (s.suspended) return fail("This server is suspended. Pay the overdue invoice first.");
     if (s.locked && action === "stop") return fail("This server is locked. Unlock it first.");
     s.status = action === "stop" ? "stopped" : "running";
     log(a, "server", `Server ${action === "start" ? "started" : action === "stop" ? "stopped" : "rebooted"}`, s.hostname, `/servers/${serviceId}`);
@@ -174,6 +244,7 @@ export const mockBackend: Backend = {
     if (!s) return fail("Service not found.");
     const snap = s.snapshots.find((x) => x.id === snapshotId);
     if (!snap) return fail("Snapshot not found.");
+    if (s.suspended) return fail("This server is suspended. Pay the overdue invoice first.");
     s.status = "running";
     s.cpu = [...s.cpu.slice(1), 14, 22];
     log(a, "server", "Snapshot restored", `“${snap.label}” restored to ${s.hostname}`, `/servers/${serviceId}`);
@@ -213,7 +284,7 @@ export const mockBackend: Backend = {
     let paid = 0;
     if (enabled) {
       for (const inv of [...a.invoices].reverse()) {
-        if (inv.status === "unpaid" && a.balance >= inv.amount) { a.balance -= inv.amount; inv.status = "paid"; paid++; }
+        if (pay(a, inv)) paid++;
       }
     }
     log(a, "billing", "Auto apply updated", `Automatic invoice payments ${enabled ? "enabled" : "disabled"}${paid ? ` · ${paid} invoice${paid === 1 ? "" : "s"} paid` : ""}`, "/billing/add-funds");
@@ -223,9 +294,7 @@ export const mockBackend: Backend = {
     const a = acct(userId);
     const inv = a.invoices.find((x) => x.id === id && x.status === "unpaid");
     if (!inv) return fail("Invoice cannot be paid.");
-    if (a.balance < inv.amount) return fail("Not enough balance. Add funds first.");
-    a.balance -= inv.amount;
-    inv.status = "paid";
+    if (!pay(a, inv)) return fail("Not enough balance. Add funds first.");
     log(a, "billing", "Invoice paid", `${inv.id} · ${money(inv.amount)} from wallet balance`, `/invoice/${inv.id}`);
     return ok("Invoice paid from your balance.");
   },

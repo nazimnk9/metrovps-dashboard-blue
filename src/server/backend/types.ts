@@ -1,8 +1,8 @@
 import "server-only";
 import type { PlatformBackend } from "./platform-types";
-import type { Account, Cycle, DnsRecord, FormState, Region, User, Wallet } from "@/lib/types";
+import type { Account, Cycle, DnsRecord, FormState, Incident, Region, User, Wallet } from "@/lib/types";
 
-export interface Order { region: Region; planId: string; cycle: Cycle; os: string; hostname: string; coupon?: string; sshKeyId?: string }
+export interface Order { region: Region; planId: string; cycle: Cycle; os: string; hostname: string; coupon?: string; sshKeyId?: string; reseller?: boolean }
 export interface NewTicket { subject: string; department: string; priority: string; service: string; body: string }
 
 /**
@@ -10,7 +10,8 @@ export interface NewTicket { subject: string; department: string; priority: stri
  * against the real backend. Every method takes the signed-in user's id and
  * MUST only touch records owned by that user. Money rules are enforced here.
  */
-export interface NewAccount { name: string; email: string; mobile: string; password: string }
+export interface NewAccount { name: string; email: string; mobile: string; password: string; ref?: string }
+export interface ReferralSummary { signUps: number; paying: number; earned: number; pending: number }
 
 export interface Backend extends PlatformBackend {
   verifyCredentials(email: string, password: string): Promise<User | null>;
@@ -22,6 +23,8 @@ export interface Backend extends PlatformBackend {
   resetPassword(email: string, code: string, password: string): Promise<FormState>;
   getUser(userId: string): Promise<User | null>;
   getAccount(userId: string): Promise<Account>;
+  getReferralSummary(userId: string): Promise<ReferralSummary>;
+  getIncidents(): Promise<Incident[]>;
   checkPassword(userId: string, password: string): Promise<boolean>;
   changePassword(userId: string, current: string, next: string): Promise<FormState>;
   updateProfile(userId: string, data: Partial<Account["profile"]>): Promise<FormState>;

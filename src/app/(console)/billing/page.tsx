@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { payInvoice } from "@/features/billing/actions";
 import { payAllInvoices } from "@/features/platform/actions";
 import { date, money } from "@/lib/catalog";
+import { DUNNING, isOverdue, suspendsAt } from "@/lib/policy";
 import { loadAccount } from "@/server/account";
 
 export const metadata: Metadata = { title: "Invoices" };
@@ -22,6 +23,7 @@ export default async function Page() {
   const { invoices, balance } = (await loadAccount()).data;
   const unpaid = invoices.filter((i) => i.status === "unpaid");
   const outstanding = unpaid.reduce((n, i) => n + i.amount, 0);
+  const overdue = unpaid.filter((i) => isOverdue(i));
   return (
     <>
       <PageHeader title="Invoices" description="Open an invoice to print it or save it as a PDF.">
@@ -35,6 +37,15 @@ export default async function Page() {
         { label: "Paid in total", value: <Taka value={invoices.filter((i) => i.status === "paid").reduce((n, i) => n + i.amount, 0)} />, icon: CircleCheck, tone: "success" },
         { label: "Invoices", value: invoices.length, icon: ReceiptText },
       ]} />
+      {overdue.length > 0 && (
+        <SectionCard className="mb-4 border-destructive/50" title="Overdue invoices" description={`A ${DUNNING.lateFeeRate * 100}% late fee applies after ${DUNNING.graceDays} days. Servers are suspended after ${DUNNING.suspendAfterDays} days.`}>
+          <ul className="space-y-1 text-sm">
+            {overdue.map((i) => (
+              <li key={i.id}><Link href={`/invoice/${i.id}`} className="font-mono font-medium text-primary hover:underline">{i.id}</Link> · <Taka value={i.amount} />{i.serviceId && <> · <T>suspension date</T> {date(suspendsAt(i))}</>}</li>
+            ))}
+          </ul>
+        </SectionCard>
+      )}
       <SectionCard>
         <DataTable name="invoices" columns={["Invoice", "Service", "Issued", "Due", "Amount", "Status"]} rows={invoices.map((i) => ({
           key: i.id, tag: i.status, search: `${i.id} ${i.service} ${i.status}`, sort: [i.id, i.service, i.date, i.due, i.amount, i.status],

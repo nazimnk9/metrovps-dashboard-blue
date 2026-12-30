@@ -16,6 +16,7 @@ const orderSchema = z.object({
   hostname: z.string().trim().toLowerCase().max(100).regex(/^(?=.{3,})[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/, "Use a full hostname, such as app.example.com"),
   coupon: z.string().trim().toUpperCase().max(30).optional(),
   sshKeyId: z.string().max(40).optional(),
+  reseller: z.literal("on").optional().transform((v) => v === "on"),
 });
 
 export async function deploy(_: FormState, form: FormData): Promise<FormState> {

@@ -13,13 +13,26 @@ export interface Service {
   snapshots: Snapshot[]; autoBackup: boolean;
   trafficUsed?: number; note?: string; iso?: string; cancelAtEnd?: boolean;
   locked?: boolean; rescue?: boolean; firewallId?: string; tags?: string[];
+  /** Set by billing when an invoice for this server is long overdue. */
+  suspended?: boolean;
+  /** Cycle and price the current period was billed at, kept when the cycle is changed mid-period. */
+  term?: { cycle: Cycle; price: number; off: number };
+  createdAt?: string; discount?: { code: string; percent: number };
+  /** Bought with reseller credit at this discount. */
+  reseller?: { discount: number };
+  overage?: { month: string; blocks: number };
 }
 export type ActivityKind = "server" | "billing" | "domain" | "dns" | "security" | "support" | "account";
 export interface ActivityEntry { id: string; at: string; kind: ActivityKind; action: string; detail: string; href?: string }
 export interface Invoice {
   id: string; service: string; date: string; due: string; amount: number;
   status: "paid" | "unpaid" | "cancelled"; b2b?: boolean;
+  serviceId?: string; lateFee?: number; noCommission?: boolean;
 }
+/** Referral earnings. A negative amount reverses commission on money that was credited back. */
+export interface Incident { id: string; region: Region; at: string; minutes: number }
+export interface SlaCredit { key: string; month: string; server: string; uptime: number; amount: number }
+export interface Commission { from: string; at: string; amount: number }
 export interface Ticket {
   id: string; subject: string; department: string; priority: string; service: string;
   status: TicketStatus; updated: string; rating?: number; messages: { from: "you" | "support"; body: string; at: string }[];
@@ -54,6 +67,9 @@ export interface Account {
   volumes: Volume[]; firewalls: Firewall[]; alertRules: AlertRule[]; members: Member[]; tokens: AccessToken[]; webhooks: Webhook[];
   paymentMethods: PaymentMethod[]; sessions: Session[]; readAlerts: string[];
   resources: Resource[]; redeemed: string[]; pins: string[];
+  /** Who referred this account, when, and this account's own user id. */
+  referrer?: { id: string; at: string; customer: string }; commissions: Commission[]; commissionPaid: number;
+  couponUses: Record<string, number>; hasOrdered?: boolean; retentionUsed?: boolean; slaCredits: SlaCredit[];
   autoTopUp: { enabled: boolean; threshold: number; amount: number }; budget: number;
   api: { active: boolean; key: string; created: string; lastUsed: string; whitelist: string[] };
   twoFactor: { enabled: boolean; secret: string };

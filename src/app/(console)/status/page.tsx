@@ -4,6 +4,10 @@ import { T } from "@/components/i18n";
 import { PageHeader } from "@/components/shared/page-header";
 import { SectionCard } from "@/components/shared/section-card";
 import { Status } from "@/components/shared/status";
+import { Taka } from "@/components/shared/taka";
+import { date } from "@/lib/catalog";
+import { loadAccount } from "@/server/account";
+import { backend } from "@/server/backend";
 
 export const metadata: Metadata = { title: "System Status" };
 
@@ -11,7 +15,9 @@ export const metadata: Metadata = { title: "System Status" };
 const SYSTEMS = [["Cloud servers — Dhaka", "operational"], ["Cloud servers — Singapore", "operational"], ["Network and peering", "operational"], ["DNS", "operational"], ["Snapshot storage", "maintenance"], ["Billing and payments", "operational"], ["Customer console and API", "operational"]] as const;
 const NOTES = [["Scheduled maintenance: snapshot storage", "Friday 02:00–03:00 (Dhaka time). New snapshots may be delayed."], ["Resolved: elevated latency in Singapore", "Routing was restored after 18 minutes."]] as const;
 
-export default function Page() {
+export default async function Page() {
+  const { data } = await loadAccount();
+  const outages = await backend().getIncidents();
   return (
     <>
       <PageHeader title="System status" description="Sample status information for the demo." />
@@ -30,6 +36,14 @@ export default function Page() {
           <ol className="space-y-5 border-l pl-4">{NOTES.map(([title, text]) => <li key={title}><b className="block text-sm font-medium"><T>{title}</T></b><span className="text-sm text-muted-foreground"><T>{text}</T></span></li>)}</ol>
         </SectionCard>
       </div>
+      <SectionCard className="mt-4" title="SLA credits" description="Below 99.9% uptime in a month 10% of the monthly fee is credited, below 99% 25%, below 95% all of it.">
+        <ul className="space-y-1 text-sm text-muted-foreground">
+          {outages.map((o) => <li key={o.id}>{date(o.at)} · {o.region} · {o.minutes} <T>minutes of downtime</T></li>)}
+        </ul>
+        <ul className="mt-3 space-y-1 text-sm">
+          {data.slaCredits.map((c) => <li key={c.key}><b className="font-medium">{c.server}</b> · {c.month} · {c.uptime.toFixed(2)}% · <Taka value={c.amount} /></li>)}
+        </ul>
+      </SectionCard>
     </>
   );
 }

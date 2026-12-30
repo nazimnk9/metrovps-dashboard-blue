@@ -27,7 +27,7 @@ export default async function Page() {
     ...data.services.map((s): Line => ({
       key: s.id, name: s.hostname, type: "Server", price: s.price, per: s.cycle, due: s.nextDue, href: `/servers/${s.id}` as Route,
       monthly: s.cancelAtEnd ? 0 : s.cycle === "yearly" ? s.price / 12 : s.cycle === "hourly" ? s.price * 720 : s.price,
-      action: <ActionForm key={String(s.cancelAtEnd)} action={setCancellation} hidden={{ id: s.id, cancel: String(!s.cancelAtEnd) }} small variant="ghost" submit={s.cancelAtEnd ? "Keep" : "Cancel at period end"} confirm={s.cancelAtEnd ? undefined : `Schedule ${s.hostname} for cancellation?`} />,
+      action: s.cancelAtEnd ? <ActionForm action={setCancellation} hidden={{ id: s.id, cancel: "false" }} small variant="ghost" submit="Keep" /> : undefined,
     })),
     ...data.domains.map((d): Line => ({
       key: d.name, name: d.name, type: "Domain", price: DOMAIN_PRICE, per: "yearly", due: d.nextDue, href: "/domains", monthly: d.autoRenew ? DOMAIN_PRICE / 12 : 0,

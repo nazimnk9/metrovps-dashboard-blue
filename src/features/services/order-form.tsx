@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { APPLICATIONS, isPreorder, PLANS, priceFor, REGIONS, SYSTEMS } from "@/lib/catalog";
+import { COUPONS } from "@/lib/policy";
 import type { Cycle, Processor, Region, SshKey } from "@/lib/types";
 import { deploy } from "./actions";
 
@@ -56,7 +57,8 @@ export function OrderForm({ sshKeys, hostname: suggested }: { sshKeys: SshKey[];
   const [sshKey, setSshKey] = useState("");
   const plan = PLANS.find((p) => p.id === planId && p.processor === processor);
   const subtotal = plan ? priceFor(plan, cycle) : 0;
-  const discount = applied === "DEMO10" ? subtotal * 0.1 : 0;
+  const found = COUPONS.find((c) => c.code === applied);
+  const discount = subtotal * (found?.percent ?? 0);
   const error = (k: string) => <FieldError message={state.errors?.[k]?.[0]} />;
 
   return (
@@ -155,7 +157,7 @@ export function OrderForm({ sshKeys, hostname: suggested }: { sshKeys: SshKey[];
           <Input value={coupon} onChange={(e) => setCoupon(e.target.value.toUpperCase())} placeholder="Coupon: DEMO10" aria-label={t("Coupon code")} className="font-mono uppercase" />
           <Button type="button" variant="outline" onClick={() => setApplied(coupon.trim())}>{t("Apply")}</Button>
         </div>
-        {applied && applied !== "DEMO10" && <p className="text-xs font-medium text-destructive">{t("That coupon is not valid.")}</p>}
+        {applied && !found && <p className="text-xs font-medium text-destructive">{t("That coupon is not valid.")}</p>}
         {discount > 0 && <p className="flex justify-between text-sm text-success"><span>{t("You save")}</span><Taka value={discount} /></p>}
         <p className="flex items-baseline justify-between"><span className="text-sm text-muted-foreground">{t("Total")}</span><span className="text-3xl font-bold">{plan ? <Taka value={subtotal - discount} /> : "—"}</span></p>
         <Notice state={state} />

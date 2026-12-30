@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { renewDomain, setDomainAutoRenew, setNameservers } from "@/features/platform/actions";
 import { requestEppCode, setDomainFlag } from "@/features/resources/actions";
 import { date, DOMAIN_PRICE, money } from "@/lib/catalog";
+import { DOMAIN_LIFE, domainStage } from "@/lib/policy";
 import { loadAccount } from "@/server/account";
 
 export const metadata: Metadata = { title: "My Domains" };
@@ -33,17 +34,22 @@ export default async function Page() {
         { label: "Auto-renew on", value: domains.filter((d) => d.autoRenew).length, icon: RefreshCw },
       ]} />
       <SectionCard>
-        <DataTable name="domains" columns={["Domain", "Registered", "Next due", "Auto-renew", "Status", "Actions"]} rows={domains.map((d) => ({
-          key: d.name, tag: d.status, search: d.name, sort: [d.name, d.registered, d.nextDue, d.autoRenew ? "on" : "off", d.status, ""],
+        <DataTable name="domains" columns={["Domain", "Registered", "Next due", "Auto-renew", "Status", "Actions"]} rows={domains.map((d) => {
+          const stage = d.status === "active" ? domainStage(d.nextDue) : d.status;
+          const cost = DOMAIN_PRICE + (stage === "redemption" ? DOMAIN_LIFE.redemptionFee : 0);
+          return {
+          key: d.name, tag: stage, search: d.name, sort: [d.name, d.registered, d.nextDue, d.autoRenew ? "on" : "off", stage, ""],
           details: [["Nameservers", d.nameservers?.join(", ") || "—"], ["Lock transfer", d.locked ? "On" : "Off"], ["WHOIS privacy", d.privacy ? "On" : "Off"], ["Yearly", money(DOMAIN_PRICE)]],
           cells: [
             <b key="n" className="font-mono font-medium">{d.name}</b>, date(d.registered), date(d.nextDue),
             <ActionForm key={`a${d.autoRenew}`} action={setDomainAutoRenew} hidden={{ name: d.name, on: String(!d.autoRenew) }} submit={d.autoRenew ? "On" : "Off"} variant={d.autoRenew ? "primary" : "ghost"} small />,
-            <Status key="s" value={d.status} />,
+            <Status key="s" value={stage} />,
             <FormSheet key="m" label="Manage" small variant="ghost" title={d.name} keepOpen>
               <div className="space-y-8">
                 <ActionForm action={setNameservers} hidden={{ name: d.name }} submit="Save nameservers" fields={[{ name: "ns1", label: "Nameserver 1", value: d.nameservers?.[0] ?? "ns1.metrovps.com", wide: true }, { name: "ns2", label: "Nameserver 2", value: d.nameservers?.[1] ?? "ns2.metrovps.com", wide: true }]} />
-                <ActionForm action={renewDomain} hidden={{ name: d.name }} submit="Renew for 1 year" confirm={`Pay ${money(DOMAIN_PRICE)} from your wallet to renew ${d.name}?`} />
+                {stage === "expired"
+                  ? <p className="text-sm text-destructive"><T>This domain has been released and cannot be renewed.</T></p>
+                  : <ActionForm action={renewDomain} hidden={{ name: d.name }} submit="Renew for 1 year" confirm={`Pay ${money(cost)} from your wallet to renew ${d.name}?`} />}
                 <div className="flex flex-wrap items-start gap-2 border-t pt-4">
                   <ActionForm key={`l${d.locked}`} action={setDomainFlag} hidden={{ name: d.name, flag: "locked", on: String(!d.locked) }} submit={d.locked ? "Unlock transfer" : "Lock transfer"} variant="ghost" />
                   <ActionForm key={`p${d.privacy}`} action={setDomainFlag} hidden={{ name: d.name, flag: "privacy", on: String(!d.privacy) }} submit={d.privacy ? "Turn privacy off" : "Turn on WHOIS privacy"} variant="ghost" />
@@ -53,7 +59,8 @@ export default async function Page() {
               </div>
             </FormSheet>,
           ],
-        }))} />
+        };
+        })} />
       </SectionCard>
     </>
   );

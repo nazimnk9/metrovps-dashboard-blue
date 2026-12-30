@@ -11,7 +11,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Separator } from "@/components/ui/separator";
 import { COMMISSION, isPreorder, money, PLANS, priceFor, REGIONS } from "@/lib/catalog";
 
-export function ResellerPricing() {
+export function ResellerPricing({ bonus }: { bonus: number }) {
   const t = useT();
   const [region, setRegion] = useState("");
   const [processor, setProcessor] = useState("");
@@ -29,7 +29,7 @@ export function ResellerPricing() {
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4">
         {offers.map(({ plan, region: r }) => {
-          const off = COMMISSION[plan.processor];
+          const off = COMMISSION[plan.processor] + bonus;
           return (
             <Card key={`${plan.id}-${r}`} className="gap-4">
               <CardHeader>
