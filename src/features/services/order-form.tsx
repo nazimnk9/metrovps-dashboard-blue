@@ -167,9 +167,9 @@ export function OrderForm({ sshKeys, hostname: suggested }: { sshKeys: SshKey[];
         <div className="bg-ink px-5 py-4 text-ink-foreground">
           <p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">{t("Order summary")}</p>
           <p className="mt-2 flex items-center gap-3 font-mono text-2xl font-bold">
-            <span>YOU</span>
+            <span className="font-display text-base">{t("You")}</span>
             <span aria-hidden className="relative h-1 flex-1 rounded-full bg-primary/25"><span className="absolute top-1/2 left-1/2 size-3 -translate-1/2 rounded-full bg-primary ring-4 ring-card" /></span>
-            <span>{region === "Bangladesh" ? "DAC" : "SIN"}</span>
+            <Flag region={region} className="h-7 w-11 rounded-md" />
           </p>
         </div>
         <div className="space-y-4 p-5">
