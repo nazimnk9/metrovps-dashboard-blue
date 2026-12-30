@@ -25,9 +25,10 @@ export async function generateMetadata({ params }: PageProps<"/invoice/[id]">): 
 export default async function Page({ params }: PageProps<"/invoice/[id]">) {
   const { user, data } = await loadAccount();
   const { id } = await params;
-  const { invoices, profile, balance } = data;
+  const { invoices, profile } = data;
   const invoice = invoices.find((i) => i.id === id);
   if (!invoice) notFound();
+  const balance = invoice.b2b ? data.b2bBalance : data.balance;
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8">
@@ -88,9 +89,17 @@ export default async function Page({ params }: PageProps<"/invoice/[id]">) {
                 <TableRow>
                   <TableCell className="whitespace-normal"><b className="block font-medium">{invoice.service}</b><span className="text-xs text-muted-foreground"><T>Recurring hosting · one billing period</T></span></TableCell>
                   <TableCell className="text-right max-sm:hidden">1</TableCell>
-                  <TableCell className="text-right max-sm:hidden"><Taka value={invoice.amount} /></TableCell>
-                  <TableCell className="text-right"><Taka value={invoice.amount} /></TableCell>
+                  <TableCell className="text-right max-sm:hidden"><Taka value={invoice.amount - (invoice.lateFee ?? 0)} /></TableCell>
+                  <TableCell className="text-right"><Taka value={invoice.amount - (invoice.lateFee ?? 0)} /></TableCell>
                 </TableRow>
+                {invoice.lateFee && (
+                  <TableRow>
+                    <TableCell className="whitespace-normal font-medium"><T>Late fee</T></TableCell>
+                    <TableCell className="text-right max-sm:hidden">1</TableCell>
+                    <TableCell className="text-right max-sm:hidden"><Taka value={invoice.lateFee} /></TableCell>
+                    <TableCell className="text-right"><Taka value={invoice.lateFee} /></TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
           </div>

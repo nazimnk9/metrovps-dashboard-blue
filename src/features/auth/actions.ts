@@ -49,10 +49,10 @@ export async function logout() {
 export async function register(_: FormState, form: FormData): Promise<FormState> {
   const parsed = registerSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors };
-  const { name, mobile, email, password } = parsed.data;
+  const { name, mobile, email, password, ref } = parsed.data;
 
   if (!allow(`register:${email.toLowerCase()}`, 5, WINDOW) || !allow("register:all", 30, WINDOW)) return slow;
-  const result = await backend().registerAccount({ name, email, mobile, password });
+  const result = await backend().registerAccount({ name, email, mobile, password, ref });
   if (!result.user) return { message: result.error ?? "The account could not be created." };
 
   await createSession(result.user.id, false);

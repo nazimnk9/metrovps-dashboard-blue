@@ -66,7 +66,7 @@ export function LoginForm({ demoAvailable }: { demoAvailable?: boolean }) {
   );
 }
 
-export function RegisterForm() {
+export function RegisterForm({ referral }: { referral?: string }) {
   const t = useT();
   const [state, action] = useActionState(register, {});
   // Controlled so values survive React's form reset after a server action.
@@ -80,6 +80,7 @@ export function RegisterForm() {
   return (
     <div className="space-y-4">
       <form action={action} className="grid gap-4" noValidate>
+        {referral && <input type="hidden" name="ref" value={referral} />}
         <Field label="Full name (as on legal document)" autoComplete="name" placeholder="e.g. Ayesha Rahman" {...bind("name")} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Mobile number" type="tel" inputMode="tel" autoComplete="tel" placeholder="+8801XXXXXXXXX" {...bind("mobile")} />

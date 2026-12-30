@@ -22,6 +22,8 @@ import { Snapshots } from "@/features/services/snapshots";
 import { UsageHistory } from "@/features/monitoring/history";
 import { Terminal } from "@/features/services/terminal";
 import { APPLICATIONS, date, money, PLANS, priceFor, SYSTEMS } from "@/lib/catalog";
+import { CancelFlow } from "@/features/services/cancel";
+import { canOfferRetention, discountOf, round2 } from "@/lib/policy";
 import { loadAccount } from "@/server/account";
 
 export const metadata: Metadata = { title: "Server details" };
@@ -46,14 +48,14 @@ export default async function Page({ params }: PageProps<"/servers/[id]">) {
   const images = [...SYSTEMS.flatMap((o) => o.versions.map((v) => `${o.name} ${v}`)), ...APPLICATIONS];
   const quota = PLANS.find((p) => p.name === s.plan && p.processor === s.processor)?.bandwidth ?? 0;
   const traffic = s.trafficUsed ?? 0;
-  const info = [["IP address", s.ip], ["Region", s.region], ["Processor", s.processor], ["Operating system", s.os], ["Plan", s.plan], ["Billing", `${money(s.price)} ${s.cycle}`], ["Next due", date(s.nextDue)], ["Server ID", s.id], ["Traffic this month", `${traffic} of ${quota} GB (sample)`]];
+  const info = [["IP address", s.ip], ["Region", s.region], ["Processor", s.processor], ["Operating system", s.os], ["Plan", s.plan], ["Billing", `${money(s.price)} ${s.cycle}`], ["Next due", date(s.nextDue)], ["Server ID", s.id], ["Discount", s.reseller ? `Reseller ${Math.round(s.reseller.discount * 100)}%` : s.discount ? `${s.discount.code} · ${s.discount.percent * 100}%` : "—"], ["Traffic this month", `${traffic} of ${quota} GB (sample)`]];
   const hidden = { id: s.id };
   const scripts = data.resources.filter((r) => r.kind === "scripts" && r.status === "active");
 
   return (
     <>
       <PageHeader title={s.hostname} description={`${s.plan} · ${s.ip} · ${s.region} · ${s.os}`}>
-        <Status value={s.status} />
+        <Status value={s.suspended ? "suspended" : s.status} />
         {s.locked && <Status value="locked" />}
         {s.rescue && <Status value="rescue" />}
         <Button asChild variant="outline"><Link href="/servers"><ArrowLeft /><T>Servers</T></Link></Button>
@@ -110,10 +112,10 @@ export default async function Page({ params }: PageProps<"/servers/[id]">) {
             <SectionCard title="Name and tags">
               <ActionForm action={renameServer} hidden={hidden} submit="Save" fields={[{ name: "hostname", label: "Hostname", value: s.hostname, wide: true }, { name: "tags", label: "Tags", value: s.tags?.join(", "), placeholder: "production, web", hint: "Comma separated", wide: true }]} />
             </SectionCard>
-            <SectionCard title="Resize" description="Change CPU, RAM and disk">
+            <SectionCard title="Resize" description="The price difference for the rest of the paid period is charged or credited.">
               <ActionForm key={s.plan} action={resizeServer} hidden={hidden} submit="Resize server" confirm="The server restarts to apply the new plan."
                 fields={[{ name: "planId", type: "select", label: "New plan", value: PLANS.find((p) => p.name === s.plan && p.processor === s.processor)?.id, wide: true,
-                  options: PLANS.filter((p) => p.processor === s.processor).map((p) => ({ value: p.id, label: `${p.name} — ${p.cpu} vCPU, ${p.ram} GB, ${money(priceFor(p, s.cycle))}` })) }]} />
+                  options: PLANS.filter((p) => p.processor === s.processor).map((p) => ({ value: p.id, label: `${p.name} — ${p.cpu} vCPU, ${p.ram} GB, ${money(round2(priceFor(p, s.cycle) * (1 - discountOf(s))))}` })) }]} />
             </SectionCard>
             <SectionCard title="Notes" description="Only visible to your account">
               <ActionForm key={s.note ?? ""} action={setServerNote} hidden={hidden} submit="Save note" fields={[{ name: "note", type: "textarea", label: "Note", value: s.note, rows: 4 }]} />
@@ -125,7 +127,9 @@ export default async function Page({ params }: PageProps<"/servers/[id]">) {
               {scripts.length > 0 && <ActionForm action={runScript} hidden={hidden} submit="Run script" confirm={`Run the script on ${s.hostname}?`} fields={[{ name: "scriptId", type: "select", label: "Script", wide: true, options: scripts.map((r) => ({ value: r.id, label: r.name })) }]} />}
             </SectionCard>
             <SectionCard title="Cancellation" description={s.cancelAtEnd ? `Scheduled for ${date(s.nextDue)}` : "Keep the server until the paid period ends"}>
-              <ActionForm key={String(s.cancelAtEnd)} action={setCancellation} hidden={{ ...hidden, cancel: String(!s.cancelAtEnd) }} submit={s.cancelAtEnd ? "Keep this server" : "Cancel at period end"} variant={s.cancelAtEnd ? "primary" : "ghost"} confirm={s.cancelAtEnd ? undefined : "Schedule this server for cancellation?"} />
+              {s.cancelAtEnd
+                ? <ActionForm key="keep" action={setCancellation} hidden={{ ...hidden, cancel: "false" }} submit="Keep this server" />
+                : <CancelFlow id={s.id} offer={canOfferRetention(data.retentionUsed, s)} />}
             </SectionCard>
             <SectionCard title="Billing cycle">
               <ActionForm key={s.cycle} action={setBillingCycle} hidden={hidden} submit="Change cycle" fields={[{ name: "cycle", type: "select", label: "Cycle", value: s.cycle, wide: true, options: (["hourly", "monthly", "yearly"] as const).map((c) => ({ value: c, label: c })) }]} />

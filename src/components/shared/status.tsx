@@ -4,8 +4,8 @@ import { Badge } from "@/components/ui/badge";
 
 const GROUPS: [string, string[]][] = [
   ["border-success/30 bg-success/10 text-success", ["running", "active", "paid", "answered", "credit", "attached", "enabled", "operational", "ok", "allow", "resolved", "verified"]],
-  ["border-destructive/30 bg-destructive/10 text-destructive", ["stopped", "unpaid", "debit", "on hold", "firing", "deny", "outage"]],
-  ["border-warning/30 bg-warning/10 text-warning", ["pending", "pre-order", "invited", "degraded", "rescue", "maintenance", "off"]],
+  ["border-destructive/30 bg-destructive/10 text-destructive", ["stopped", "suspended", "redemption", "expired", "unpaid", "debit", "on hold", "firing", "deny", "outage"]],
+  ["border-warning/30 bg-warning/10 text-warning", ["pending", "pre-order", "invited", "degraded", "rescue", "expiring", "grace", "maintenance", "off"]],
   ["border-primary/30 bg-primary/10 text-primary", ["customer reply", "in progress", "available", "default", "locked"]],
 ];
 const TONES: Record<string, string> = Object.fromEntries(GROUPS.flatMap(([tone, names]) => names.map((n) => [n, tone])));

@@ -1,6 +1,7 @@
 "use server";
 import { z } from "zod";
 import { NAV } from "@/config/nav";
+import { CANCEL_REASONS } from "@/lib/policy";
 import { DNS_TEMPLATES, FIREWALL_PRESETS, type DnsTemplate, type FirewallPreset } from "@/lib/presets";
 import { resourceKind, type ResourceField } from "@/lib/resources";
 import type { FormState } from "@/lib/types";
@@ -63,7 +64,10 @@ export async function cloneServer(_: FormState, f: FormData) { return run(z.obje
 export async function togglePin(_: FormState, f: FormData) { return run(z.object({ href: z.enum(NAV.map((n) => n.href) as [string, ...string[]]) }), f, (u, d) => backend().togglePin(u.id, d.href)); }
 export async function setServerNote(_: FormState, f: FormData) { return run(z.object({ id, note: z.string().trim().max(1000, "Up to 1000 characters") }), f, (u, d) => backend().setServerNote(u.id, d.id, d.note)); }
 export async function mountImage(_: FormState, f: FormData) { return run(z.object({ id, imageId: id }), f, (u, d) => backend().mountImage(u.id, d.id, d.imageId)); }
-export async function setCancellation(_: FormState, f: FormData) { return run(z.object({ id, cancel: z.enum(["true", "false"]) }), f, (u, d) => backend().setCancellation(u.id, d.id, d.cancel === "true")); }
+export async function setCancellation(_: FormState, f: FormData) {
+  return run(z.object({ id, cancel: z.enum(["true", "false"]), reason: z.enum(["", ...CANCEL_REASONS]).optional() }), f, (u, d) => backend().setCancellation(u.id, d.id, d.cancel === "true", d.reason));
+}
+export async function acceptRetention(_: FormState, f: FormData) { return run(one, f, (u, d) => backend().acceptRetention(u.id, d.id)); }
 export async function runResource(_: FormState, f: FormData) { return run(one, f, (u, d) => backend().runResource(u.id, d.id)); }
 export async function applyFirewallPreset(_: FormState, f: FormData) {
   return run(z.object({ id, preset: z.enum(Object.keys(FIREWALL_PRESETS) as [FirewallPreset, ...FirewallPreset[]]) }), f, (u, d) => backend().applyFirewallPreset(u.id, d.id, d.preset));

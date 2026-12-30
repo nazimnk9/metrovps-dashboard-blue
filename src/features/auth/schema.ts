@@ -20,6 +20,7 @@ export const registerSchema = z
     email: z.email("Enter a valid email").max(320),
     password: newPassword,
     confirm: z.string(),
+    ref: z.string().max(40).optional(),
     agree: z.literal("on", { error: "You must accept the terms" }),
   })
   .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords do not match" });

@@ -1,12 +1,18 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import type { Account, ActivityEntry, Invoice, LedgerEntry, Service } from "@/lib/types";
+import type { Account, ActivityEntry, Incident, Invoice, LedgerEntry, Service } from "@/lib/types";
 import { newSecret } from "../totp";
 
 // Everything here is invented. IPs come from the documentation ranges (RFC 5737).
 export const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 export const ahead = (days: number) => ago(-days);
 export const token = (prefix: string) => `${prefix}_${randomBytes(24).toString("base64url")}`;
+
+/** Sample outages. The first one falls in last month, so it earns SLA credit. */
+export function incidents(): Incident[] {
+  const d = new Date();
+  return [{ id: "inc-1", region: "Bangladesh", at: new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 15)).toISOString(), minutes: 130 }];
+}
 
 const service = (id: string, hostname: string, ip: string, plan: string, price: number, due: number, extra: Partial<Service> = {}): Service => ({
   id, hostname, ip, plan, price, nextDue: ahead(due), region: "Bangladesh", processor: "Intel", os: "Ubuntu Server 24.04 LTS",
@@ -16,14 +22,15 @@ const service = (id: string, hostname: string, ip: string, plan: string, price: 
 
 export function seed(profile: Partial<Account["profile"]> = {}): Account {
   const invoices: Invoice[] = [
-    { id: "MV100112", service: "VPS - 203.0.113.71", date: ago(1), due: ahead(6), amount: 2000, status: "unpaid" },
-    { id: "MV100108", service: "VPS - 203.0.113.69", date: ago(3), due: ahead(4), amount: 800, status: "paid", b2b: true },
-    { id: "MV100101", service: "VPS - 203.0.113.58", date: ago(12), due: ago(5), amount: 800, status: "paid", b2b: true },
-    { id: "MV100090", service: "VPS - 203.0.113.71", date: ago(34), due: ago(27), amount: 2000, status: "paid" },
-    { id: "MV100077", service: "VPS - 203.0.113.69", date: ago(63), due: ago(56), amount: 1000, status: "paid" },
-    { id: "MV100064", service: "VPS - 203.0.113.58", date: ago(96), due: ago(89), amount: 1800, status: "paid" },
+    { id: "MV100112", service: "VPS - 203.0.113.71", serviceId: "srv-1", date: ago(1), due: ahead(6), amount: 2000, status: "unpaid" },
+    { id: "MV100108", service: "VPS - 203.0.113.69", serviceId: "srv-2", date: ago(3), due: ahead(4), amount: 800, status: "paid", b2b: true },
+    { id: "MV100104", service: "VPS - 203.0.113.58", serviceId: "srv-3", date: ago(12), due: ago(5), amount: 800, status: "unpaid" },
+    { id: "MV100101", service: "VPS - 203.0.113.58", serviceId: "srv-3", date: ago(12), due: ago(5), amount: 800, status: "paid", b2b: true },
+    { id: "MV100090", service: "VPS - 203.0.113.71", serviceId: "srv-1", date: ago(34), due: ago(27), amount: 2000, status: "paid" },
+    { id: "MV100077", service: "VPS - 203.0.113.69", serviceId: "srv-2", date: ago(63), due: ago(56), amount: 1000, status: "paid" },
+    { id: "MV100064", service: "VPS - 203.0.113.58", serviceId: "srv-3", date: ago(96), due: ago(89), amount: 1800, status: "paid" },
     { id: "MV100051", service: "VPS - old.example.com", date: ago(128), due: ago(121), amount: 1000, status: "cancelled" },
-    { id: "MV100040", service: "VPS - 203.0.113.71", date: ago(150), due: ago(143), amount: 2000, status: "paid" },
+    { id: "MV100040", service: "VPS - 203.0.113.71", serviceId: "srv-1", date: ago(150), due: ago(143), amount: 2000, status: "paid" },
   ];
   const moves: [number, LedgerEntry["type"], number, string, string][] = [
     [15, "credit", 5000, "Transfer", "Transfer from personal account credit"],
@@ -46,7 +53,7 @@ export function seed(profile: Partial<Account["profile"]> = {}): Account {
         { id: "snap-102", label: "Nightly backup", createdAt: ago(1), sizeMb: 1912, trigger: "auto" },
         { id: "snap-101", label: "Before kernel upgrade", createdAt: ago(6), sizeMb: 1840, trigger: "manual" },
       ] }),
-      service("srv-2", "deploy.example.bd", "203.0.113.69", "Cloud Mastery", 800, 24, { os: "Debian 12", cpu: [10, 14, 60, 81, 44, 20, 18, 25, 22, 19], snapshots: [
+      service("srv-2", "deploy.example.bd", "203.0.113.69", "Cloud Mastery", 800, 24, { os: "Debian 12", trafficUsed: 560, cpu: [10, 14, 60, 81, 44, 20, 18, 25, 22, 19], snapshots: [
         { id: "snap-201", label: "Fresh install", createdAt: ago(21), sizeMb: 640, trigger: "manual" },
       ] }),
       service("srv-3", "host.example.net", "203.0.113.58", "Cloud Mastery", 800, 12, { os: "AlmaLinux 9 Minimal", snapshots: [
@@ -84,6 +91,7 @@ export function seed(profile: Partial<Account["profile"]> = {}): Account {
       { id: "se-3", device: "Firefox on Ubuntu", ip: "192.0.2.77", location: "Singapore", seen: ago(11) },
     ],
     verification: { email: false, mobile: false }, chat: [],
+    commissions: [], commissionPaid: 0, couponUses: {}, slaCredits: [],
     redeemed: [], pins: ["/servers", "/billing", "/dns"],
     resources: [
       { id: "res-script1", kind: "scripts", name: "install-docker", status: "active", props: { body: "#!/bin/sh\ncurl -fsSL https://get.docker.com | sh" }, created: ago(9) },
@@ -93,7 +101,7 @@ export function seed(profile: Partial<Account["profile"]> = {}): Account {
       { id: "res-4", kind: "ssl", name: "example.com.bd", status: "active", created: ago(60), props: { type: "Single domain (free)", renew: "On" } },
     ],
     readAlerts: [], autoTopUp: { enabled: false, threshold: 500, amount: 1000 }, budget: 5000,
-    domains: [{ name: "example.com.bd", registered: ago(200), nextDue: ahead(165), status: "active" }],
+    domains: [{ name: "example.com.bd", registered: ago(200), nextDue: ahead(165), status: "active" }, { name: "shop.example.com.bd", registered: ago(375), nextDue: ago(10), status: "active", autoRenew: false }],
     zones: [],
     ips: ["71", "69", "58", "80", "81"].map((n, i) => ({ address: `203.0.113.${n}`, location: "Bangladesh", ptr: i > 2 ? `mail-${i - 2}.example.com.` : `${n}.113.0.203.in-addr.arpa.` })),
     sshKeys: [], passkeys: [],

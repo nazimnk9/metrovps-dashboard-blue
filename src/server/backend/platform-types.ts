@@ -70,7 +70,8 @@ export interface PlatformBackend {
   togglePin(userId: string, href: string): Promise<FormState>;
   setServerNote(userId: string, serverId: string, note: string): Promise<FormState>;
   mountImage(userId: string, serverId: string, imageId: string): Promise<FormState>;
-  setCancellation(userId: string, serverId: string, cancel: boolean): Promise<FormState>;
+  setCancellation(userId: string, serverId: string, cancel: boolean, reason?: string): Promise<FormState>;
+  acceptRetention(userId: string, serverId: string): Promise<FormState>;
   runResource(userId: string, id: string): Promise<FormState>;
   applyFirewallPreset(userId: string, firewallId: string, preset: FirewallPreset): Promise<FormState>;
   cloneFirewall(userId: string, firewallId: string): Promise<FormState>;

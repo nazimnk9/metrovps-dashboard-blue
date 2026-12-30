@@ -59,7 +59,7 @@ export default async function Page() {
               <span key="c" className="flex items-center gap-2"><Meter value={s.cpu.at(-1) ?? 0} label="CPU" className="w-20" /><span className="text-xs tabular-nums">{s.cpu.at(-1)}%</span></span>,
               <span key="p"><Taka value={s.price} /><span className="block text-xs text-muted-foreground capitalize">{s.cycle}</span></span>,
               date(s.nextDue),
-              <span key="s" className="flex gap-1.5"><Status value={s.status} />{s.locked && <Status value="locked" />}{s.rescue && <Status value="rescue" />}</span>,
+              <span key="s" className="flex gap-1.5"><Status value={s.suspended ? "suspended" : s.status} />{s.locked && <Status value="locked" />}{s.rescue && <Status value="rescue" />}</span>,
             ],
           }))} />
       </SectionCard>

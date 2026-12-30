@@ -3,14 +3,18 @@ import { randomInt, randomUUID } from "node:crypto";
 import { DNS_TEMPLATES, FIREWALL_PRESETS } from "@/lib/presets";
 import { resourceKind } from "@/lib/resources";
 import { DOMAIN_PRICE, EXTRA_IP_PRICE, LIMITS, money, PLANS, priceFor, QUOTAS, SNAPSHOT_LIMIT, VOLUME_PRICE_PER_GB } from "@/lib/catalog";
-import type { Account, ActivityKind, FormState, Service } from "@/lib/types";
+import { canOfferRetention, discountOf, DOMAIN_LIFE, domainStage, proration, RETENTION, round2 } from "@/lib/policy";
+import type { Account, ActivityKind, FormState, Invoice, Service } from "@/lib/types";
 import { ago, ahead, token } from "./seed";
 import type { PlatformBackend } from "./platform-types";
 
 interface Core {
   acct: (userId: string) => Account;
   log: (a: Account, kind: ActivityKind, action: string, detail: string, href?: string) => void;
-  invoice: (a: Account, service: string, amount: number, pay: boolean) => boolean;
+  invoice: (a: Account, service: string, amount: number, payNow: boolean, extra?: Partial<Invoice>) => boolean;
+  pay: (a: Account, inv: Invoice) => boolean;
+  credit: (a: Account, b2b: boolean, amount: number, reference: string, description: string) => void;
+  reverseCommission: (a: Account, credit: number) => void;
 }
 
 const ok = (message: string): FormState => ({ ok: true, message });
@@ -26,7 +30,7 @@ const REPLIES: [RegExp, string][] = [
   [/domain|dns|ডোমেইন/i, "Domains and DNS records are under the Domains menu."],
 ];
 
-export function platformMock({ acct, log, invoice }: Core): PlatformBackend {
+export function platformMock({ acct, log, invoice, pay, credit, reverseCommission }: Core): PlatformBackend {
   /** Looks up one of the user's own servers, then applies the change. */
   const onServer = (userId: string, serviceId: string, change: (a: Account, s: Service) => FormState) => {
     const a = acct(userId);
@@ -34,6 +38,9 @@ export function platformMock({ acct, log, invoice }: Core): PlatformBackend {
     return s ? change(a, s) : fail("Server not found.");
   };
   const href = (s: Service) => `/servers/${s.id}`;
+  const SUSPENDED = "This server is suspended. Pay the overdue invoice first.";
+  /** What the running period was billed at. Kept so that mid-period changes settle against it. */
+  const termOf = (s: Service) => s.term ?? { cycle: s.cycle, price: s.price, off: discountOf(s) };
   /** Removes one entry by id from a list on the account. */
   function drop<K extends "volumes" | "firewalls" | "alertRules" | "members" | "tokens" | "webhooks" | "paymentMethods" | "sessions">(userId: string, key: K, entry: string, message: string) {
     const a = acct(userId);
@@ -163,21 +170,25 @@ export function platformMock({ acct, log, invoice }: Core): PlatformBackend {
       return onServer(u, sid, (a, s) => {
         const plan = PLANS.find((p) => p.name === s.plan && p.processor === s.processor);
         if (!plan) return fail("Plan not found.");
-        s.cycle = cycle; s.price = priceFor(plan, cycle);
+        if (s.reseller && cycle === "hourly") return fail("Reseller servers are billed monthly or yearly.");
+        s.term = termOf(s);
+        s.cycle = cycle; s.price = round2(priceFor(plan, cycle) * (1 - discountOf(s)));
         log(a, "billing", "Billing cycle changed", `${s.hostname} → ${cycle}`, href(s));
         return ok(`Billing is now ${cycle}. It applies from the next invoice.`);
       });
     },
     async cloneServer(u, sid, hostname) {
       return onServer(u, sid, (a, s) => {
+        if (s.suspended) return fail(SUSPENDED);
+        if (s.reseller) return fail("Order reseller servers from the B2B dashboard.");
         if (a.services.length >= QUOTAS.servers) return fail("Server limit reached.");
         if (a.services.some((x) => x.hostname === hostname)) return { errors: { hostname: ["That hostname is already used"] } };
         let address = "";
         do address = `203.0.113.${randomInt(100, 250)}`; while (a.ips.some((i) => i.address === address));
-        const copy: Service = { ...s, trafficUsed: 0, id: id("srv"), hostname, ip: address, cpu: [...s.cpu], tags: [...(s.tags ?? [])], snapshots: [], locked: false, rescue: false, status: "running", nextDue: ahead(s.cycle === "yearly" ? 365 : s.cycle === "monthly" ? 30 : 1) };
+        const copy: Service = { ...s, trafficUsed: 0, id: id("srv"), hostname, ip: address, cpu: [...s.cpu], tags: [...(s.tags ?? [])], snapshots: [], locked: false, rescue: false, term: undefined, discount: undefined, overage: undefined, createdAt: new Date().toISOString(), price: priceFor(PLANS.find((p) => p.name === s.plan && p.processor === s.processor)!, s.cycle), status: "running", nextDue: ahead(s.cycle === "yearly" ? 365 : s.cycle === "monthly" ? 30 : 1) };
         a.services.push(copy);
         a.ips.push({ address, location: s.region, ptr: `${hostname}.` });
-        invoice(a, `VPS - ${address}`, s.price, a.autoApplyCredit);
+        invoice(a, `VPS - ${address}`, copy.price, a.autoApplyCredit, { serviceId: copy.id });
         log(a, "server", "Server cloned", `${s.hostname} → ${hostname}`, href(copy));
         return ok(`${hostname} created from ${s.hostname}. An invoice was raised.`);
       });
@@ -199,11 +210,25 @@ export function platformMock({ acct, log, invoice }: Core): PlatformBackend {
         return ok(image ? `${image.name} mounted.` : "Image unmounted.");
       });
     },
-    async setCancellation(u, sid, cancel) {
+    async acceptRetention(u, sid) {
       return onServer(u, sid, (a, s) => {
+        const plan = PLANS.find((p) => p.name === s.plan && p.processor === s.processor);
+        if (!plan || !canOfferRetention(a.retentionUsed, s)) return fail("This offer is not available.");
+        s.term = termOf(s);
+        a.retentionUsed = true;
+        s.discount = { code: RETENTION.code, percent: RETENTION.percent };
+        s.price = round2(priceFor(plan, s.cycle) * (1 - RETENTION.percent));
+        s.cancelAtEnd = false;
+        log(a, "billing", "Retention offer accepted", s.hostname, href(s));
+        return ok(`${RETENTION.percent * 100}% off applied from the next invoice.`);
+      });
+    },
+    async setCancellation(u, sid, cancel, reason) {
+      return onServer(u, sid, (a, s) => {
+        if (cancel && !reason) return fail("Choose a reason for cancelling.");
         if (cancel && s.locked) return fail("This server is locked. Unlock it first.");
         s.cancelAtEnd = cancel;
-        log(a, "billing", cancel ? "Cancellation scheduled" : "Cancellation withdrawn", s.hostname, href(s));
+        log(a, "billing", cancel ? "Cancellation scheduled" : "Cancellation withdrawn", cancel ? `${s.hostname} · ${reason}` : s.hostname, href(s));
         return ok(cancel ? "The server will be cancelled at the end of the billing period." : "Cancellation withdrawn.");
       });
     },
@@ -213,6 +238,7 @@ export function platformMock({ acct, log, invoice }: Core): PlatformBackend {
       if (r.status !== "active") return fail("Resume it first.");
       const s = a.services.find((x) => x.id === r.props.server);
       if (!s) return fail("The server no longer exists.");
+      if (s.suspended) return fail(SUSPENDED);
       const action = r.kind === "schedules" ? r.props.action : "Snapshot";
       if (action === "Snapshot") {
         if (s.snapshots.length >= SNAPSHOT_LIMIT) return fail("Snapshot limit reached on that server.");
@@ -284,14 +310,32 @@ export function platformMock({ acct, log, invoice }: Core): PlatformBackend {
         const plan = PLANS.find((p) => p.id === planId && p.processor === s.processor);
         if (!plan) return fail("Choose a plan with the same processor.");
         if (plan.name === s.plan) return fail("The server is already on that plan.");
-        s.plan = plan.name; s.price = priceFor(plan, s.cycle);
+        if (s.suspended) return fail(SUSPENDED);
+        // Without this, an unpaid charge could be turned into wallet credit by downgrading.
+        if (a.invoices.some((i) => i.serviceId === s.id && i.status === "unpaid")) return fail("Pay this server's unpaid invoice before resizing.");
+        const term = termOf(s);
+        const price = round2(priceFor(plan, term.cycle) * (1 - term.off));
+        const due = proration(term.price, price, term.cycle, s.nextDue);
+        if (due < 0 && !s.reseller && a.balance - due > LIMITS.maxBalance) return fail(`The credit would take your wallet above ${money(LIMITS.maxBalance)}.`);
+        s.plan = plan.name; s.price = round2(priceFor(plan, s.cycle) * (1 - discountOf(s)));
+        s.term = { ...term, price };
+        let note = "";
+        if (due > 0) {
+          const paid = invoice(a, `Upgrade - ${s.hostname} to ${plan.name}`, due, !!s.reseller || a.autoApplyCredit, { serviceId: s.id, noCommission: true, b2b: !!s.reseller });
+          note = ` ${money(due)} for the rest of this period was ${paid ? "paid from your balance" : "invoiced"}.`;
+        } else if (due < 0) {
+          credit(a, !!s.reseller, -due, "Refund", `Downgrade credit for ${s.hostname}`);
+          if (!s.reseller) reverseCommission(a, -due);
+          note = ` ${money(-due)} for the unused time was credited to your wallet.`;
+        }
         log(a, "server", "Server resized", `${s.hostname} → ${plan.name}`, href(s));
-        return ok(`Resized to ${plan.name}. The new price applies from the next invoice.`);
+        return ok(`Resized to ${plan.name}.${note}`);
       });
     },
     async rebuildServer(u, sid, os) {
       return onServer(u, sid, (a, s) => {
         if (s.locked) return fail("This server is locked. Unlock it first.");
+        if (s.suspended) return fail(SUSPENDED);
         s.os = os; s.status = "running"; s.diskUsed = 6; s.ramUsed = 12;
         log(a, "server", "Server rebuilt", `${s.hostname} · ${os}`, href(s));
         return ok(`${s.hostname} rebuilt with ${os}.`);
@@ -302,6 +346,7 @@ export function platformMock({ acct, log, invoice }: Core): PlatformBackend {
     },
     async setServerFlag(u, sid, flag, on) {
       return onServer(u, sid, (a, s) => {
+        if (flag === "rescue" && s.suspended) return fail(SUSPENDED);
         s[flag] = on;
         if (flag === "rescue" && on) s.status = "running";
         const name = flag === "locked" ? "Delete protection" : "Rescue mode";
@@ -323,7 +368,7 @@ export function platformMock({ acct, log, invoice }: Core): PlatformBackend {
     },
     async bulkPower(u, ids, action) {
       const a = acct(u);
-      const list = a.services.filter((s) => ids.includes(s.id) && !(s.locked && action === "stop"));
+      const list = a.services.filter((s) => ids.includes(s.id) && !s.suspended && !(s.locked && action === "stop"));
       for (const s of list) s.status = action === "stop" ? "stopped" : "running";
       log(a, "server", `Bulk ${action}`, `${list.length} server(s)`, "/servers");
       return ok(`${action} sent to ${list.length} of ${ids.length} server(s).`);
@@ -441,8 +486,11 @@ export function platformMock({ acct, log, invoice }: Core): PlatformBackend {
       const a = acct(u);
       const d = a.domains.find((x) => x.name === name);
       if (!d) return fail("Domain not found.");
-      if (a.balance < DOMAIN_PRICE) return fail(`You need ${money(DOMAIN_PRICE)} in your wallet.`);
-      invoice(a, `Domain renewal - ${name}`, DOMAIN_PRICE, true);
+      const stage = domainStage(d.nextDue);
+      if (stage === "expired") return fail("This domain has been released. Register it again if it is free.");
+      const cost = DOMAIN_PRICE + (stage === "redemption" ? DOMAIN_LIFE.redemptionFee : 0);
+      if (a.balance < cost) return fail(`You need ${money(cost)} in your wallet.`);
+      invoice(a, `Domain renewal - ${name}`, cost, true);
       d.nextDue = new Date(new Date(d.nextDue).getTime() + 365 * 86_400_000).toISOString();
       log(a, "domain", "Domain renewed", name, "/domains");
       return ok(`${name} renewed for one year.`);
@@ -476,7 +524,7 @@ export function platformMock({ acct, log, invoice }: Core): PlatformBackend {
     async payAllInvoices(u) {
       const a = acct(u);
       let paid = 0;
-      for (const inv of [...a.invoices].reverse()) if (inv.status === "unpaid" && a.balance >= inv.amount) { a.balance -= inv.amount; inv.status = "paid"; paid++; }
+      for (const inv of [...a.invoices].reverse()) if (pay(a, inv)) paid++;
       if (!paid) return fail("Your balance cannot cover any unpaid invoice.");
       log(a, "billing", "Invoices paid", `${paid} invoice(s)`, "/billing");
       return ok(`${paid} invoice(s) paid.`);
