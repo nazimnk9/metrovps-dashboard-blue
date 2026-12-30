@@ -55,7 +55,7 @@ export function StrengthMeter({ password }: { password: string }) {
   const score = password ? RULES.filter(([, test]) => test(password)).length : 0;
   const [label, bar] = STRENGTH[score]!;
   return (
-    <div className="space-y-2 rounded-lg border p-3">
+    <div className="space-y-2 rounded-2xl border p-4">
       <p className="flex justify-between text-xs font-medium"><span className="text-muted-foreground">{t("Password strength")}</span><span>{t(label)}</span></p>
       <div aria-hidden className="grid grid-cols-4 gap-1.5">
         {RULES.map(([rule], i) => <span key={rule} className={cn("h-1.5 rounded-full", i < score ? bar : "bg-muted")} />)}

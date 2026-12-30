@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { T } from "@/components/i18n";
 import { ActionForm } from "@/components/shared/action-form";
-import { Meter } from "@/components/shared/meter";
+import { Ring } from "@/components/shared/ring";
 import { PageHeader } from "@/components/shared/page-header";
 import { SectionCard } from "@/components/shared/section-card";
 import { createTicket } from "@/features/support/actions";
@@ -13,9 +13,8 @@ export const metadata: Metadata = { title: "Limits & Quotas" };
 
 function Quota({ label, used, max }: { label: string; used: number; max: number }) {
   return (
-    <li className="space-y-1.5">
-      <p className="flex justify-between gap-3 text-sm font-medium"><span><T>{label}</T></span><span className="text-muted-foreground tabular-nums">{used} / {max}</span></p>
-      <Meter value={used} max={max} label={label} />
+    <li className="flex justify-center rounded-2xl border bg-background/60 p-4 transition-all hover:-translate-y-0.5 hover:border-primary/40">
+      <Ring label={label} value={used} max={max} text={`${used}/${max}`} size={84} />
     </li>
   );
 }
@@ -36,8 +35,8 @@ export default async function Page() {
       <PageHeader title="Limits and quotas" description="How much of each allowance you are using." />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-4">
-          <SectionCard title="Account"><ul className="grid gap-4 sm:grid-cols-2">{account.map(([l, u, m]) => <Quota key={l} label={l} used={u} max={m} />)}</ul></SectionCard>
-          <SectionCard title="Products in use" description={`Up to ${QUOTAS.perProduct} of each`}><ul className="grid gap-4 sm:grid-cols-2">{products.map(([l, u, m]) => <Quota key={l} label={l} used={u} max={m} />)}</ul></SectionCard>
+          <SectionCard title="Account"><ul className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-5">{account.map(([l, u, m]) => <Quota key={l} label={l} used={u} max={m} />)}</ul></SectionCard>
+          <SectionCard title="Products in use" description={`Up to ${QUOTAS.perProduct} of each`}><ul className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-5">{products.map(([l, u, m]) => <Quota key={l} label={l} used={u} max={m} />)}</ul></SectionCard>
         </div>
         <SectionCard title="Request an increase" description="Opens a ticket for our sales team">
           <ActionForm action={createTicket} hidden={{ department: "Sales", priority: "Low", service: "None", subject: "Limit increase request" }} submit="Send request"

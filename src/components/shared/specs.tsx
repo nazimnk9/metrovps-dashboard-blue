@@ -11,7 +11,7 @@ export function Specs({ plan, disk, className }: { plan: Plan; disk: string; cla
       {items.map(([label, value, Icon]) => (
         <span key={label} className="flex items-center gap-2 text-sm">
           <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-          <span className="truncate"><span className="sr-only"><T>{label}</T>: </span>{value}</span>
+          <span className="min-w-0 leading-tight"><span className="sr-only"><T>{label}</T>: </span>{value}</span>
         </span>
       ))}
     </span>

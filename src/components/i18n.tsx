@@ -35,3 +35,16 @@ export function T({ children }: { children: React.ReactNode }) {
   const t = useT();
   return typeof children === "string" ? t(children) : children;
 }
+
+/**
+ * Capitalises every word of a heading. Hostnames, domains and emails (ops.example.com) and names with
+ * their own capitals (bKash, vCPU) are left as they are.
+ */
+const titleCase = (text: string) => text.split(" ").map((word) =>
+  /\w[.@]\w|[A-Z]/.test(word.slice(1)) ? word : word.replace(/(^|[-/(“])([a-z])/g, (_, lead: string, letter: string) => lead + letter.toUpperCase())).join(" ");
+
+/** `T` for headings and titles. Anything that is not a string is passed through. */
+export function Title({ children }: { children: React.ReactNode }) {
+  const t = useT();
+  return typeof children === "string" ? titleCase(t(children)) : children;
+}

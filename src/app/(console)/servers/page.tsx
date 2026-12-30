@@ -39,7 +39,7 @@ export default async function Page() {
         { label: "Next renewal", value: <span className="text-lg">{next ? date(next.nextDue) : "—"}</span>, icon: CalendarClock },
       ]} />
       <SectionCard>
-        <DataTable name="servers" empty="No servers yet. Order your first one."
+        <DataTable name="servers" view="cards" empty="No servers yet. Order your first one."
           bulk={{ action: bulkPower, options: [{ value: "start", label: "Start" }, { value: "reboot", label: "Reboot" }, { value: "stop", label: "Stop" }] }}
           columns={["Server", "IP address", "Load", "Price", "Next due", "Status"]}
           rows={services.map((s) => ({

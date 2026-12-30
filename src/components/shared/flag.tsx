@@ -1,14 +1,12 @@
 import { cn } from "cn";
 import type { Region } from "@/lib/types";
 
+/** Region code badge in the logo colours. */
 export function Flag({ region, className }: { region: Region; className?: string }) {
   return (
     <svg viewBox="0 0 30 18" className={cn("h-4 w-6 shrink-0 rounded-[3px]", className)} role="img" aria-label={region}>
-      {region === "Bangladesh" ? (
-        <><rect width="30" height="18" fill="#006a4e" /><circle cx="13.5" cy="9" r="5.5" fill="#f42a41" /></>
-      ) : (
-        <><rect width="30" height="9" fill="#ed2939" /><rect y="9" width="30" height="9" fill="#fff" /><circle cx="7" cy="4.5" r="3" fill="#fff" /><circle cx="8.3" cy="4.5" r="3" fill="#ed2939" /></>
-      )}
+      <rect width="30" height="18" fill={region === "Bangladesh" ? "var(--brand)" : "var(--brand-sky)"} />
+      <text x="15" y="12.5" textAnchor="middle" fontSize="10" fontWeight="800" fill={region === "Bangladesh" ? "#ffffff" : "#04214f"}>{region === "Bangladesh" ? "BD" : "SG"}</text>
     </svg>
   );
 }

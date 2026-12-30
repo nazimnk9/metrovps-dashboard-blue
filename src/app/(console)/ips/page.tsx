@@ -31,7 +31,7 @@ export default async function Page() {
         { label: "Extra addresses", value: ips.filter((i) => i.extra).length, icon: PlusCircle },
       ]} />
       <SectionCard>
-        <DataTable name="ip-addresses" columns={["Location", "Address", "Reverse DNS (PTR)", "Verify", "Actions"]} rows={ips.map((ip) => ({
+        <DataTable name="ip-addresses" view="cards" columns={["Location", "Address", "Reverse DNS (PTR)", "Verify", "Actions"]} rows={ips.map((ip) => ({
           key: ip.address, tag: ip.location, search: `${ip.address} ${ip.ptr} ${ip.location}`, sort: [ip.location, ip.address, ip.ptr, "", ""],
           cells: [
             <span key="l" className="flex items-center gap-2"><Flag region={ip.location} />{ip.location}</span>,

@@ -28,10 +28,10 @@ export function CommandMenu({ owned }: { owned: OwnedLink[] }) {
 
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)} aria-label={t("Search pages")} className="relative h-8 justify-start rounded-md bg-muted/40 text-sm font-normal text-muted-foreground max-md:size-8 max-md:px-0 md:w-60 xl:w-72">
+      <Button variant="outline" onClick={() => setOpen(true)} aria-label={t("Search pages")} className="relative h-10 justify-start bg-card font-medium text-muted-foreground hover:text-foreground max-md:size-9 max-md:px-0 md:w-full md:max-w-md">
         <Search className="md:ml-0.5 max-md:mx-auto" />
         <span className="max-md:hidden">{t("Search or jump to…")}</span>
-        <kbd className="pointer-events-none absolute right-1.5 hidden h-5 items-center rounded border bg-muted px-1.5 font-mono text-[10px] font-medium md:flex">Ctrl K</kbd>
+        <kbd className="pointer-events-none absolute right-2 hidden h-6 items-center rounded-full border bg-muted px-2 font-mono text-[10px] font-medium md:flex">Ctrl K</kbd>
       </Button>
       <CommandDialog open={open} onOpenChange={change} title={t("Quick search")} description={t("Search pages, servers, domains…")}>
         <Command>

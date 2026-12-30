@@ -7,6 +7,7 @@ import { PageTabs } from "@/components/shared/page-tabs";
 import { StatGrid } from "@/components/shared/stat-grid";
 import { Taka } from "@/components/shared/taka";
 import { Button } from "@/components/ui/button";
+import { locate } from "@/config/lines";
 import { NAV } from "@/config/nav";
 import { Hub } from "@/features/dashboard/hub";
 import { Inventory } from "@/features/dashboard/inventory";
@@ -49,12 +50,18 @@ export default async function Page() {
         <Button asChild><Link href="/deploy"><PlusCircle /><T>Order server</T></Link></Button>
       </PageHeader>
 
-      <nav aria-label="Pinned pages" className="mb-4 flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-muted-foreground"><T>Pinned</T></span>
-        {NAV.filter((n) => data.pins.includes(n.href)).map((n) => (
-          <Button key={n.href} asChild variant="secondary" size="sm" className="rounded-full"><Link href={n.href}><n.icon /><T>{n.label}</T></Link></Button>
-        ))}
-        <Button asChild variant="ghost" size="sm" className="rounded-full text-primary"><Link href="/all"><Pencil /><T>Edit pins</T></Link></Button>
+      <nav aria-label="Pinned pages" className="mb-5 flex items-center gap-2 overflow-x-auto pt-1 pb-2">
+        <span className="eyebrow shrink-0"><T>Pinned</T></span>
+        {NAV.filter((n) => data.pins.includes(n.href)).map((n) => {
+          const { line } = locate(n.href);
+          return (
+            <Link key={n.href} href={n.href} data-line={line.key} className="group flex shrink-0 items-center gap-2 rounded-full border bg-card py-1.5 pr-4 pl-1.5 text-sm font-semibold shadow-soft transition-all hover:-translate-y-0.5 hover:border-primary">
+              <span className="grid size-7 place-items-center rounded-full bg-accent text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground"><n.icon className="size-3.5" /></span>
+              <T>{n.label}</T>
+            </Link>
+          );
+        })}
+        <Button asChild variant="ghost" size="sm" className="shrink-0 text-primary"><Link href="/all"><Pencil /><T>Edit pins</T></Link></Button>
       </nav>
 
       <PageTabs tabs={[
@@ -66,12 +73,12 @@ export default async function Page() {
               { label: "Due now", value: <Taka value={due} />, icon: Receipt, tone: due ? "danger" : "success", note: due ? "Unpaid invoices" : "Nothing outstanding" },
               { label: "Servers online", value: `${online}/${data.services.length}`, icon: Server, tone: online === data.services.length ? "success" : "warning" },
             ]} />
-            <div className="grid gap-4 lg:grid-cols-7">
-              <SpendPanel months={months} className="lg:col-span-4" />
-              <RenewalsPanel soon={soon} className="lg:col-span-3" />
-              <FleetPanel services={data.services} className="lg:col-span-7" />
-              <HealthPanel health={health} className="lg:col-span-4" />
-              <ActivityPanel entries={data.activity.slice(0, 5)} className="lg:col-span-3" />
+            <div className="grid gap-4 xl:grid-cols-12">
+              <FleetPanel services={data.services} className="xl:col-span-8" />
+              <HealthPanel health={health} className="xl:col-span-4" />
+              <SpendPanel months={months} className="xl:col-span-8" />
+              <RenewalsPanel soon={soon} className="xl:col-span-4" />
+              <ActivityPanel entries={data.activity.slice(0, 5)} className="xl:col-span-12" />
             </div>
           </div>
         ) },

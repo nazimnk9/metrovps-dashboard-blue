@@ -34,7 +34,7 @@ export default async function Page() {
         { label: "Unprotected", value: services.filter((s) => !s.snapshots.length).length, icon: ShieldAlert, tone: "warning" },
       ]} />
       <SectionCard>
-        <DataTable name="backups" empty="No snapshots yet." columns={["Snapshot", "Server", "Created", "Size (MB)", "Type", "Actions"]} rows={snaps.map(({ s, snap }) => ({
+        <DataTable name="backups" view="cards" empty="No snapshots yet." columns={["Snapshot", "Server", "Created", "Size (MB)", "Type", "Actions"]} rows={snaps.map(({ s, snap }) => ({
           key: snap.id, tag: snap.trigger, search: `${snap.label} ${s.hostname}`, sort: [snap.label, s.hostname, snap.createdAt, snap.sizeMb, snap.trigger, ""],
           cells: [
             <b key="l" className="font-medium"><T>{snap.label}</T></b>, <Link key="h" href={`/servers/${s.id}`} className="text-primary hover:underline">{s.hostname}</Link>, dateTime(snap.createdAt), snap.sizeMb,

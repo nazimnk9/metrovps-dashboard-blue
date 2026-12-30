@@ -27,13 +27,13 @@ export default async function Page() {
             {SYSTEMS.map(([name, state]) => (
               <li key={name}>
                 <p className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm font-medium"><T>{name}</T><Status value={state} /></p>
-                <div aria-hidden className="flex gap-0.5">{Array.from({ length: 45 }, (_, i) => <span key={i} className={cn("h-6 flex-1 rounded-sm", state === "maintenance" && i === 44 ? "bg-warning" : "bg-success/70")} />)}</div>
+                <div aria-hidden className="flex gap-0.5">{Array.from({ length: 45 }, (_, i) => <span key={i} className={cn("h-8 flex-1 rounded-full transition-transform hover:scale-y-125", state === "maintenance" && i === 44 ? "bg-warning" : "bg-success/70")} />)}</div>
               </li>
             ))}
           </ul>
         </SectionCard>
         <SectionCard title="Announcements">
-          <ol className="space-y-5 border-l pl-4">{NOTES.map(([title, text]) => <li key={title}><b className="block text-sm font-medium"><T>{title}</T></b><span className="text-sm text-muted-foreground"><T>{text}</T></span></li>)}</ol>
+          <ol className="ml-2 space-y-6 border-l-4 border-primary/20">{NOTES.map(([title, text]) => <li key={title} className="relative pl-5 before:absolute before:top-0.5 before:-left-[10px] before:size-4 before:rounded-full before:border-4 before:border-primary before:bg-card"><b className="block text-sm font-medium"><T>{title}</T></b><span className="text-sm text-muted-foreground"><T>{text}</T></span></li>)}</ol>
         </SectionCard>
       </div>
       <SectionCard className="mt-4" title="SLA credits" description="Below 99.9% uptime in a month 10% of the monthly fee is credited, below 99% 25%, below 95% all of it.">

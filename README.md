@@ -2,7 +2,7 @@
 
 Customer console for MetroVPS cloud hosting: servers, domains, DNS, billing, support and reseller tools.
 
-Built with Next.js 16 (App Router, Server Actions), React 19, TypeScript, Tailwind CSS 4, shadcn/ui and Recharts. The layout follows [shadcn-admin](https://shadcn-admin.netlify.app); the palette comes from the MetroVPS logo.
+Built with Next.js 16 (App Router, Server Actions), React 19, TypeScript, Tailwind CSS 4, shadcn/ui and Recharts. The interface is designed as a transit map ("Metro Lines"): each area of the console is a line with its own colour (`config/lines.ts`), and its pages are stations.
 
 ## Getting started
 
@@ -38,7 +38,7 @@ src/
   app/            Routes: (auth), (console), invoice, CSV export
   features/       Per-domain server actions and interactive components
   components/
-    layout/       Sidebar, header, command menu, user menu
+    layout/       Sidebar, top bar, mobile dock, command menu, user menu
     shared/       Data table, forms, sheets, stat cards, charts
     ui/           shadcn/ui primitives
   config/nav.ts   Single source for navigation (sidebar, search, pins)

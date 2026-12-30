@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { PlusCircle } from "lucide-react";
+import { cn } from "cn";
 import { T } from "@/components/i18n";
 import { ActionForm } from "@/components/shared/action-form";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FormSheet } from "@/components/shared/form-sheet";
+import { Paged } from "@/components/shared/paged";
 import { PageHeader } from "@/components/shared/page-header";
 import { SectionCard } from "@/components/shared/section-card";
 import { Status } from "@/components/shared/status";
@@ -44,18 +46,20 @@ export default async function Page() {
                 <ActionForm action={deleteFirewall} hidden={{ id: fw.id }} submit="Delete" variant="danger" small confirm={`Delete ${fw.name}?`} />
               </>}>
               {fw.rules.length ? (
-                <ul className="divide-y rounded-md border">
+                <Paged className="tile-list">
                   {fw.rules.map((r) => (
-                    <li key={r.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
+                    <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                      <span className="eyebrow w-20"><T>{r.direction === "in" ? "Inbound" : "Outbound"}</T></span>
+                      <span className="rounded-lg bg-muted px-2.5 py-1 font-mono text-xs font-bold break-all">{r.source}</span>
+                      <span aria-hidden className={cn("relative h-1 min-w-10 flex-1 rounded-full", r.action === "allow" ? "bg-success/40" : "bg-[repeating-linear-gradient(90deg,var(--destructive)_0_6px,transparent_6px_11px)]")}>
+                        <span className={cn("absolute top-1/2 size-3 -translate-y-1/2 rounded-full border-[3px] bg-card", r.direction === "in" ? "right-0" : "left-0", r.action === "allow" ? "border-success" : "border-destructive")} />
+                      </span>
+                      <span className="rounded-lg border-2 px-2.5 py-1 font-mono text-xs font-bold uppercase">{r.protocol} : {r.port}</span>
                       <Status value={r.action} />
-                      <b className="w-20 font-medium"><T>{r.direction === "in" ? "Inbound" : "Outbound"}</T></b>
-                      <span className="font-mono text-xs uppercase">{r.protocol}</span>
-                      <span className="font-mono text-xs"><T>port</T> {r.port}</span>
-                      <span className="mr-auto font-mono text-xs break-all text-muted-foreground">{r.source}</span>
                       <ActionForm action={removeFirewallRule} hidden={{ id: fw.id, ruleId: r.id }} submit="Remove" variant="ghost" small />
                     </li>
                   ))}
-                </ul>
+                </Paged>
               ) : <EmptyState><T>No rules yet.</T></EmptyState>}
             </SectionCard>
           );

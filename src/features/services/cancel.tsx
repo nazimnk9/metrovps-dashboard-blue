@@ -14,7 +14,7 @@ export function CancelFlow({ id, offer }: { id: string; offer: boolean }) {
     <div className="space-y-3">
       <FormSelect label="Reason for cancelling" value={reason} onChange={setReason} options={[{ value: "", label: "Choose a reason" }, ...CANCEL_REASONS.map((r) => ({ value: r, label: r }))]} />
       {offer && reason === "Too expensive" && (
-        <div className="space-y-2 rounded-lg border border-success/30 bg-success/10 p-3">
+        <div className="space-y-2 rounded-2xl border border-success/30 bg-success/10 p-3">
           <p className="text-sm font-medium">{t("Stay and get 20% off this server from the next invoice.")}</p>
           <ActionForm action={acceptRetention} hidden={{ id }} submit="Accept offer and keep server" confirm={`Apply ${RETENTION.percent * 100}% off and keep the server?`} />
         </div>

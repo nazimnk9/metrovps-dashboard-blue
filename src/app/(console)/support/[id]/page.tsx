@@ -42,7 +42,7 @@ export default async function Page({ params }: PageProps<"/support/[id]">) {
             {ticket.messages.map((m, i) => {
               const mine = m.from === "you";
               return (
-                <li key={i} className={cn("w-fit max-w-[85%] rounded-lg px-4 py-3 text-sm", mine ? "ml-auto bg-primary text-primary-foreground" : "bg-muted")}>
+                <li key={i} className={cn("w-fit max-w-[85%] animate-rise rounded-3xl px-5 py-3.5 text-sm", mine ? "ml-auto rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md border bg-background/60")}>
                   <p className="mb-1 flex flex-wrap justify-between gap-4 text-xs opacity-80"><b><T>{mine ? "You" : "MetroVPS Support"}</T></b><span>{dateTime(m.at)}</span></p>
                   <p className="break-words whitespace-pre-wrap">{m.body}</p>
                 </li>

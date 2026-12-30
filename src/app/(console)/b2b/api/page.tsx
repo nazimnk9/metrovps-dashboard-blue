@@ -7,6 +7,7 @@ import { CopyButton } from "@/components/shared/copy-button";
 import { DetailList } from "@/components/shared/detail-list";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FormSheet } from "@/components/shared/form-sheet";
+import { Paged } from "@/components/shared/paged";
 import { PageHeader } from "@/components/shared/page-header";
 import { PageTabs } from "@/components/shared/page-tabs";
 import { SectionCard } from "@/components/shared/section-card";
@@ -41,9 +42,9 @@ export default async function Page() {
         { label: "IP whitelist", content: (
           <SectionCard title="IP whitelist" description={`${api.whitelist.length} of 20 used. An empty list allows every IP.`}
             actions={<FormSheet label="Add IP" small icon={<PlusCircle />}><ActionForm action={addIp} submit="Add IP" reset fields={[{ name: "ip", label: "IP address", placeholder: "IPv4 or IPv6", wide: true }]} /></FormSheet>}>
-            {api.whitelist.length ? <ul className="divide-y rounded-md border">{api.whitelist.map((ip) => (
-              <li key={ip} className="flex items-center justify-between gap-3 px-3 py-2 font-mono text-sm"><span className="break-all">{ip}</span><ActionForm action={removeIp} hidden={{ ip }} submit="Remove" variant="ghost" small /></li>
-            ))}</ul> : <EmptyState><T>All IPs are allowed.</T></EmptyState>}
+            {api.whitelist.length ? <Paged className="tile-list">{api.whitelist.map((ip) => (
+              <li key={ip} className="flex items-center justify-between gap-3 font-mono"><span className="break-all">{ip}</span><ActionForm action={removeIp} hidden={{ ip }} submit="Remove" variant="ghost" small /></li>
+            ))}</Paged> : <EmptyState><T>All IPs are allowed.</T></EmptyState>}
           </SectionCard>
         ) },
         { label: "WHMCS module", content: <SectionCard title="WHMCS module"><p className="text-sm text-muted-foreground"><T>Official module to connect the MetroVPS B2B API to your billing system. Add the repository and documentation links when connecting the backend.</T></p></SectionCard> },

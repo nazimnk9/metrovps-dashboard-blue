@@ -1,11 +1,10 @@
 "use client";
 import { useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
+import { cn } from "cn";
 import { useT } from "@/components/i18n";
 import { EmptyState } from "@/components/shared/empty-state";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Pagination } from "@/components/shared/pagination";
 
 const ARTICLES: [topic: string, question: string, answer: string][] = [
   ["Servers", "How do I connect with SSH?", "Open the server, go to the Console tab and copy the SSH command. Use your key or the root password."],
@@ -19,32 +18,42 @@ const ARTICLES: [topic: string, question: string, answer: string][] = [
   ["Security", "How do I turn on two-factor sign-in?", "Security → Two-Factor Auth, scan the QR code and confirm the 6-digit code."],
 ];
 
+const PER_PAGE = 5;
+
 export function Articles() {
   const t = useT();
   const [query, setQuery] = useState("");
-  const found = ARTICLES.filter((a) => a.join(" ").toLowerCase().includes(query.toLowerCase()));
+  const [topic, setTopic] = useState("");
+  const [page, setPage] = useState(0);
+  const found = ARTICLES.filter((a) => (!topic || a[0] === topic) && a.join(" ").toLowerCase().includes(query.toLowerCase()));
+  const pages = Math.ceil(found.length / PER_PAGE);
   return (
     <>
-      <div className="relative mb-4 max-w-md">
-        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Search articles…")} aria-label={t("Search articles")} className="pl-8" />
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <label className="flex h-11 w-full items-center gap-2 rounded-full border border-input bg-card px-4 shadow-soft focus-within:border-primary sm:w-80">
+          <Search aria-hidden className="size-4 text-muted-foreground" />
+          <input value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} placeholder={t("Search articles…")} aria-label={t("Search articles")} className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          {["", ...new Set(ARTICLES.map((a) => a[0]))].map((name) => (
+            <button key={name || "all"} type="button" aria-pressed={topic === name} onClick={() => { setTopic(name); setPage(0); }} className={cn("rounded-full border bg-card px-3.5 py-1.5 text-xs font-bold transition-all hover:border-primary", topic === name && "border-primary bg-primary text-primary-foreground")}>{t(name || "All")}</button>
+          ))}
+        </div>
       </div>
       {!found.length && <EmptyState>{t("No article matches. Open a ticket and we will help.")}</EmptyState>}
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        {found.map(([topic, question, answer]) => (
-          <Card key={question} className="py-4">
-            <CardContent>
-              <details className="group">
-                <summary className="flex items-start justify-between gap-3">
-                  <span className="space-y-2"><Badge variant="secondary">{t(topic)}</Badge><span className="block font-medium">{t(question)}</span></span>
-                  <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-                </summary>
-                <p className="mt-2 text-sm text-muted-foreground">{t(answer)}</p>
-              </details>
-            </CardContent>
-          </Card>
+      <div className="space-y-2">
+        {found.slice(page * PER_PAGE, (page + 1) * PER_PAGE).map(([name, question, answer]) => (
+          <details key={question} className="group rounded-3xl border bg-card shadow-soft transition-colors open:border-primary/60">
+            <summary className="flex items-center gap-4 p-4">
+              <span className="w-24 shrink-0 rounded-full bg-accent py-1 text-center text-[11px] font-bold text-primary uppercase max-sm:hidden">{t(name)}</span>
+              <span className="min-w-0 flex-1 font-bold">{t(question)}</span>
+              <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full border transition-all group-open:rotate-180 group-open:bg-primary group-open:text-primary-foreground"><ChevronDown className="size-4" /></span>
+            </summary>
+            <p className="border-t border-dashed px-5 py-4 text-sm text-muted-foreground">{t(answer)}</p>
+          </details>
         ))}
       </div>
+      {pages > 1 && <div className="mt-4"><Pagination page={page} pages={pages} total={found.length} size={PER_PAGE} onPage={setPage} /></div>}
     </>
   );
 }

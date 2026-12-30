@@ -18,7 +18,7 @@ export function AvatarUpload({ name }: { name: string }) {
   }
   return (
     <div className="flex flex-col items-center gap-3">
-      {preview ? <img src={preview} alt="New profile picture" className="size-24 rounded-full object-cover" /> : <UserAvatar name={name} className="size-24 **:text-2xl" />}
+      {preview ? <img src={preview} alt="New profile picture" className="size-28 rounded-full object-cover ring-4 ring-primary ring-offset-4 ring-offset-card" /> : <UserAvatar name={name} className="size-28 ring-4 ring-primary ring-offset-4 ring-offset-card **:text-2xl" />}
       <Button asChild variant="outline" size="sm">
         <label><Upload />{t("Upload")}<input type="file" accept="image/jpeg,image/png,image/gif" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} /></label>
       </Button>

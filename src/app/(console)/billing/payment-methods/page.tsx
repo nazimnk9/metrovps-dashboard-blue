@@ -26,13 +26,22 @@ export default async function Page() {
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="grid gap-4 sm:grid-cols-2">
           {paymentMethods.map((p) => (
-            <SectionCard key={p.id} title={<span className="flex items-center gap-2"><CreditCard className="size-4 text-primary" />{p.kind}</span>} description={p.label} actions={p.isDefault && <Badge><T>Default</T></Badge>}>
-              <p className="mb-4 font-mono text-lg tracking-widest">•••• {p.last4}</p>
+            <article key={p.id} className="animate-rise space-y-3">
+              <div className="relative flex aspect-[1.75] flex-col justify-between overflow-hidden rounded-3xl bg-ink p-5 text-ink-foreground shadow-soft ring-1 ring-input transition-transform duration-300 hover:-translate-y-1 hover:-rotate-1">
+                <span aria-hidden className="absolute -top-16 -right-10 size-48 rounded-full border-[18px] border-primary/70" />
+                <span aria-hidden className="absolute -right-6 -bottom-20 size-40 rounded-full border-[10px] border-brand-sky/30" />
+                <div className="relative flex items-center justify-between gap-2">
+                  <b className="flex items-center gap-2 font-display text-lg"><CreditCard className="size-5" />{p.kind}</b>
+                  {p.isDefault && <Badge><T>Default</T></Badge>}
+                </div>
+                <p className="relative font-mono text-xl tracking-[0.2em] sm:text-2xl">•••• •••• {p.last4}</p>
+                <p className="relative text-sm text-muted-foreground">{p.label}</p>
+              </div>
               <div className="flex gap-2">
                 {!p.isDefault && <ActionForm action={setDefaultPayment} hidden={{ id: p.id }} submit="Make default" variant="ghost" small />}
                 <ActionForm action={removePaymentMethod} hidden={{ id: p.id }} submit="Remove" variant="danger" small confirm={`Remove ${p.label}?`} />
               </div>
-            </SectionCard>
+            </article>
           ))}
           {!paymentMethods.length && <EmptyState><T>No saved methods.</T></EmptyState>}
         </div>

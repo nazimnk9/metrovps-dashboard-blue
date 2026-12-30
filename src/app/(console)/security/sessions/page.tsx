@@ -18,7 +18,7 @@ export default async function Page() {
         {sessions.length > 1 && <ActionForm action={revokeSession} hidden={{ id: "others" }} submit="Remove all others" variant="danger" confirm="Remove every session except this one?" />}
       </PageHeader>
       <SectionCard>
-        <DataTable name="sessions" columns={["Device", "IP address", "Location", "Last seen", "Actions"]} rows={sessions.map((s) => ({
+        <DataTable name="sessions" view="cards" columns={["Device", "IP address", "Location", "Last seen", "Actions"]} rows={sessions.map((s) => ({
           key: s.id, search: `${s.device} ${s.ip} ${s.location}`, sort: [s.device, s.ip, s.location, s.seen, ""],
           cells: [<b key="d" className="font-medium">{s.device}</b>, <span key="i" className="font-mono text-xs">{s.ip}</span>, s.location, dateTime(s.seen),
             s.current ? <Status key="c" value="active" /> : <ActionForm key="r" action={revokeSession} hidden={{ id: s.id }} submit="Remove" variant="danger" small />],

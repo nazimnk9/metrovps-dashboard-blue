@@ -33,7 +33,7 @@ export function LoginForm({ demoAvailable }: { demoAvailable?: boolean }) {
           {caps && <p className="mt-1.5 text-xs font-medium text-warning">{t("Caps Lock is on.")}</p>}
         </div>
         {state.needCode && (
-          <div className="space-y-3 rounded-lg border border-primary/30 bg-accent p-4">
+          <div className="space-y-3 rounded-2xl border border-primary/30 bg-accent p-4">
             <p className="flex items-center gap-2 text-sm font-semibold text-accent-foreground"><ShieldCheck className="size-4" />{t("Two-factor verification")}</p>
             <p className="text-xs text-muted-foreground">{t("Open your authenticator app and enter the current 6-digit code for this account.")}</p>
             <Field label="Authenticator code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" autoFocus hint="6 digits" errors={state.errors?.code} className={`${code} bg-background`} />
@@ -128,7 +128,7 @@ export function ForgotForm() {
   }
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-primary/30 bg-accent p-4 text-sm">
+      <div className="rounded-2xl border border-primary/30 bg-accent p-4 text-sm">
         <p className="flex items-center gap-2 font-semibold text-accent-foreground"><Mail className="size-4" />{t("Check your inbox")}</p>
         <p className="mt-1 text-muted-foreground">{t("We generated a 6-digit reset code for")} <b className="break-all text-foreground">{state.resetEmail}</b>.</p>
         {state.resetCode && (

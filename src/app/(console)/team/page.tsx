@@ -20,7 +20,7 @@ export default async function Page() {
         <FormSheet label="Invite member" icon={<PlusCircle />}><ActionForm action={inviteMember} submit="Send invite" reset fields={[{ name: "email", type: "email", label: "Email", wide: true }, { name: "role", type: "select", label: "Role", options: ROLES, value: "Developer", wide: true }]} /></FormSheet>
       </PageHeader>
       <SectionCard>
-        <DataTable name="team" empty="You are the only member." columns={["Email", "Role", "Added", "Status", "Actions"]} rows={members.map((m) => ({
+        <DataTable name="team" view="cards" empty="You are the only member." columns={["Email", "Role", "Added", "Status", "Actions"]} rows={members.map((m) => ({
           key: m.id, tag: m.role, search: `${m.email} ${m.role}`, sort: [m.email, m.role, m.added, m.status, ""],
           cells: [
             <b key="e" className="font-medium">{m.email}</b>, m.role, date(m.added), <Status key="s" value={m.status} />,

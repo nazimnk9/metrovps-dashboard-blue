@@ -22,12 +22,13 @@ export function Terminal({ hostname, ip, os, running }: { hostname: string; ip: 
     setLines((l) => [...l, `root@${hostname}:~# ${c}`, ...(c ? [commands[c] ?? `${c}: command not available in the demo console`] : [])].slice(-200));
   }
 
-  if (!running) return <p className="rounded-lg bg-slate-950 p-6 font-mono text-sm text-slate-300"><T>The server is stopped. Start it to open the console.</T></p>;
+  if (!running) return <p className="rounded-2xl bg-ink p-6 font-mono text-sm text-ink-foreground"><T>The server is stopped. Start it to open the console.</T></p>;
   return (
-    <div className="rounded-lg bg-slate-950 p-4 font-mono text-[13px] text-slate-100">
+    <div className="overflow-hidden rounded-2xl bg-ink p-4 font-mono text-[13px] text-ink-foreground ring-1 ring-input">
+      <div aria-hidden className="mb-3 flex items-center gap-1.5 border-b border-input pb-3"><span className="size-3 rounded-full bg-brand" /><span className="size-3 rounded-full bg-brand-sky" /><span className="size-3 rounded-full bg-primary/40" /><span className="ml-2 text-xs text-muted-foreground">root@{hostname}</span></div>
       <div ref={box} role="log" className="h-64 overflow-y-auto whitespace-pre-wrap break-words">{lines.map((l, i) => <p key={i}>{l}</p>)}</div>
-      <form onSubmit={send} className="mt-2 flex items-center gap-2 border-t border-white/10 pt-3">
-        <span className="text-emerald-300">$</span>
+      <form onSubmit={send} className="mt-2 flex items-center gap-2 border-t border-input pt-3">
+        <span className="text-primary">$</span>
         <input value={input} onChange={(e) => setInput(e.target.value)} aria-label="Console command" autoComplete="off" spellCheck={false} className="min-w-0 flex-1 bg-transparent outline-none" />
       </form>
     </div>

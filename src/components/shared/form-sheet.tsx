@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useContext, useState } from "react";
-import { useT } from "@/components/i18n";
+import { useT, Title } from "@/components/i18n";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
@@ -22,12 +22,12 @@ export function FormSheet({ label, title, description, variant = "primary", icon
       <SheetTrigger asChild>
         <Button type="button" variant={VARIANTS[variant]} size={small ? "sm" : "default"}>{icon}{t(label)}</Button>
       </SheetTrigger>
-      <SheetContent className="w-full gap-0 sm:max-w-md" {...(description ? {} : { "aria-describedby": undefined })}>
-        <SheetHeader className="border-b">
-          <SheetTitle className="pr-8 break-words">{t(title ?? label)}</SheetTitle>
+      <SheetContent className="gap-0 sm:max-w-md" {...(description ? {} : { "aria-describedby": undefined })}>
+        <SheetHeader className="border-b bg-accent px-6 py-5">
+          <SheetTitle className="pr-8 font-display text-xl break-words"><Title>{title ?? label}</Title></SheetTitle>
           {description && <SheetDescription>{t(description)}</SheetDescription>}
         </SheetHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 text-left font-normal">
+        <div className="min-h-0 flex-1 overflow-y-auto p-6 text-left font-normal">
           <CloseContext.Provider value={keepOpen ? () => {} : () => setOpen(false)}>{children}</CloseContext.Provider>
         </div>
       </SheetContent>

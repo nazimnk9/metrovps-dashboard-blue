@@ -4,7 +4,7 @@ import Link from "next/link";
 import { startTransition, useActionState, useId, useRef, useState } from "react";
 import { Check, Circle, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { cn } from "cn";
-import { useT } from "@/components/i18n";
+import { useT, Title } from "@/components/i18n";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,7 +36,7 @@ function Toggle({ field, id }: { field: FieldSpec; id: string }) {
   const t = useT();
   const [on, setOn] = useState(!!field.checked);
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border p-3 sm:col-span-2">
+    <div className="flex items-center justify-between gap-3 rounded-2xl border bg-background/60 p-4 transition-colors has-data-[state=checked]:border-primary/50 has-data-[state=checked]:bg-accent sm:col-span-2">
       <Label htmlFor={id} className="flex-1 cursor-pointer">{t(field.label ?? field.name)}</Label>
       {on && <input type="hidden" name={field.name} value="on" />}
       <Switch id={id} checked={on} onCheckedChange={setOn} />
@@ -61,7 +61,7 @@ function Control({ field, id, invalid }: { field: FieldSpec; id: string; invalid
     return (
       <RadioGroup name={name} defaultValue={value ?? option(options[0]!).value} aria-labelledby={labelledBy} className="gap-2 sm:grid-cols-2">
         {options.map(option).map((o) => (
-          <Label key={o.value} className="flex cursor-pointer items-center gap-3 rounded-lg border p-3 font-medium has-data-[state=checked]:border-primary has-data-[state=checked]:bg-accent">
+          <Label key={o.value} className="flex cursor-pointer items-center gap-3 rounded-2xl border bg-background/60 p-4 font-semibold transition-all hover:border-primary/50 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-accent">
             <RadioGroupItem value={o.value} />
             <span className="min-w-0 flex-1">{t(o.label)}</span>
             {o.amount !== undefined && <Taka value={o.amount} className="text-muted-foreground" />}
@@ -71,15 +71,15 @@ function Control({ field, id, invalid }: { field: FieldSpec; id: string; invalid
     );
   }
   if (type === "code") {
-    return <Input name={name} inputMode="numeric" maxLength={6} autoComplete="one-time-code" placeholder="••••••" className="h-12 text-center text-xl tracking-[0.6em] tabular-nums" {...a11y} />;
+    return <Input name={name} inputMode="numeric" maxLength={6} autoComplete="one-time-code" placeholder="••••••" className="h-14 text-center font-mono text-2xl tracking-[0.6em] tabular-nums" {...a11y} />;
   }
   return (
     <>
       <div className="relative">
-        {name === "amount" && <span aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">৳</span>}
+        {name === "amount" && <span aria-hidden className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-sm text-muted-foreground">৳</span>}
         <Input name={name} type={type === "password" && show ? "text" : type} readOnly={field.readOnly} step={field.step} placeholder={field.placeholder && t(field.placeholder)}
           {...(field.quick ? { value: typed } : { defaultValue: value })} onChange={(e) => setTyped(e.target.value)}
-          className={cn(name === "amount" && "pl-7", type === "password" && "pr-10")} {...a11y} />
+          className={cn(name === "amount" && "pl-9 font-mono font-bold", field.quick && "h-14 text-xl", type === "password" && "pr-10")} {...a11y} />
         {type === "password" && (
           <Button type="button" variant="ghost" size="icon" onClick={() => setShow(!show)} aria-label={t(show ? "Hide" : "Show")} className="absolute top-1/2 right-0.5 size-8 -translate-y-1/2 text-muted-foreground">
             {show ? <EyeOff /> : <Eye />}
@@ -153,7 +153,7 @@ export function ActionForm({ action, fields = [], hidden = {}, submit, variant =
         })}
         <div className={cn("space-y-3", fields.length > 0 && "sm:col-span-2")}>
           {!state.ok && <Notice state={state} />}
-          {state.secret && <p className="rounded-md border border-warning/40 bg-warning/10 p-3 font-mono text-xs break-all">{state.secret}</p>}
+          {state.secret && <p className="rounded-2xl border-2 border-dashed border-warning/60 bg-warning/10 p-4 font-mono text-xs break-all">{state.secret}</p>}
           <div className={cn("flex gap-2", fields.length > 0 && !small && "flex-col-reverse sm:flex-row sm:justify-end")}>
             {cancel && <Button asChild variant="outline"><Link href={cancel.href}>{t(cancel.label ?? "Cancel")}</Link></Button>}
             <Button type="submit" variant={VARIANTS[variant]} size={small ? "sm" : "default"} disabled={pending}>
@@ -167,7 +167,7 @@ export function ActionForm({ action, fields = [], hidden = {}, submit, variant =
         <AlertDialog open={asking} onOpenChange={setAsking}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>{t("Please confirm")}</AlertDialogTitle>
+              <AlertDialogTitle><Title>Please confirm</Title></AlertDialogTitle>
               <AlertDialogDescription>{t(confirm)}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

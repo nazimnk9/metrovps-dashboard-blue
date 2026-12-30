@@ -7,8 +7,6 @@ import { Specs } from "@/components/shared/specs";
 import { Status } from "@/components/shared/status";
 import { Taka } from "@/components/shared/taka";
 import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { COMMISSION, isPreorder, money, PLANS, priceFor, REGIONS } from "@/lib/catalog";
 
 export function ResellerPricing({ bonus }: { bonus: number }) {
@@ -31,23 +29,24 @@ export function ResellerPricing({ bonus }: { bonus: number }) {
         {offers.map(({ plan, region: r }) => {
           const off = COMMISSION[plan.processor] + bonus;
           return (
-            <Card key={`${plan.id}-${r}`} className="gap-4">
-              <CardHeader>
-                <CardTitle>{plan.name}</CardTitle>
-                <CardDescription className="flex items-center gap-1.5"><Flag region={r} className="h-3 w-5" />{r} · {plan.processor}</CardDescription>
-                {isPreorder(r, plan.processor) && <CardAction><Status value="pre-order" /></CardAction>}
-              </CardHeader>
-              <CardContent className="space-y-3">
+            <article key={`${plan.id}-${r}`} className="group flex flex-col overflow-hidden rounded-3xl border bg-card shadow-soft transition-all hover:-translate-y-1 hover:border-primary hover:shadow-lift">
+              <header className="flex items-start justify-between gap-2 bg-accent px-5 py-4">
                 <div>
-                  <p className="text-xs text-muted-foreground">{t("Your price / month")}</p>
-                  <p className="flex flex-wrap items-baseline gap-x-2"><Taka value={priceFor(plan, "monthly") * (1 - off)} className="text-2xl font-bold" /><s className="text-sm text-muted-foreground">{money(plan.monthly)}</s></p>
-                  <p className="flex flex-wrap gap-x-2 text-sm"><span className="text-muted-foreground">{t("Yearly")}</span><Taka value={priceFor(plan, "yearly") * (1 - off)} className="font-medium" /><s className="text-muted-foreground">{money(priceFor(plan, "yearly"))}</s></p>
+                  <h3 className="text-base font-bold">{plan.name}</h3>
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Flag region={r} className="h-3 w-5" />{r} · {plan.processor}</p>
                 </div>
-                <Separator />
+                {isPreorder(r, plan.processor) && <Status value="pre-order" />}
+              </header>
+              <div className="flex-1 space-y-4 p-5">
                 <Specs plan={plan} disk="SSD" />
-                <p className="rounded-md bg-success/10 py-2 text-center text-sm font-medium text-success">{t("Save")} <Taka value={plan.monthly * off} /> {t("/ month")}</p>
-              </CardContent>
-            </Card>
+                <p className="rounded-full bg-success/12 py-1.5 text-center text-xs font-bold text-success">{t("Save")} <Taka value={plan.monthly * off} /> {t("/ month")}</p>
+              </div>
+              <footer className="perforation px-5 py-4">
+                <p className="eyebrow">{t("Your price / month")}</p>
+                <p className="flex flex-wrap items-baseline gap-x-2"><Taka value={priceFor(plan, "monthly") * (1 - off)} className="font-mono text-3xl font-bold" /><s className="text-sm text-muted-foreground">{money(plan.monthly)}</s></p>
+                <p className="flex flex-wrap gap-x-2 text-sm"><span className="text-muted-foreground">{t("Yearly")}</span><Taka value={priceFor(plan, "yearly") * (1 - off)} className="font-bold" /><s className="text-muted-foreground">{money(priceFor(plan, "yearly"))}</s></p>
+              </footer>
+            </article>
           );
         })}
       </div>

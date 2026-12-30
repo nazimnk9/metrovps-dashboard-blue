@@ -15,7 +15,7 @@ export function Notifications({ alerts }: { alerts: Alert[] }) {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="relative rounded-full" aria-label={`${t("Notifications")}, ${alerts.length} ${t("new")}`}>
           <Bell />
-          {alerts.length > 0 && <span className="absolute top-0.5 right-0.5 grid min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] leading-4 font-semibold text-white">{alerts.length}</span>}
+          {alerts.length > 0 && <span className="absolute top-0.5 right-0.5 grid min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] leading-4 font-semibold text-background">{alerts.length}</span>}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-2rem)]">
@@ -46,7 +46,7 @@ export function QuickCreate() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button size="sm" className="max-sm:hidden"><Plus />{t("Create")}</Button>
+        <Button size="sm" className="h-9 max-xl:size-9 max-xl:px-0! max-lg:hidden" aria-label={t("Create")}><Plus /><span className="max-xl:hidden">{t("Create")}</span></Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
         {CREATE.map(([href, label]) => {

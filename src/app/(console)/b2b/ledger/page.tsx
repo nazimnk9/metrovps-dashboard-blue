@@ -9,7 +9,9 @@ import { SectionCard } from "@/components/shared/section-card";
 import { StatGrid } from "@/components/shared/stat-grid";
 import { Status } from "@/components/shared/status";
 import { Taka } from "@/components/shared/taka";
+import { TradingChart } from "@/components/shared/trading-chart";
 import { Button } from "@/components/ui/button";
+import { balanceCandles } from "@/lib/candles";
 import { dateTime } from "@/lib/catalog";
 import { loadAccount } from "@/server/account";
 
@@ -24,6 +26,9 @@ export default async function Page() {
         <Button asChild variant="outline"><a href="/api/export/ledger"><Download /><T>Export CSV</T></a></Button>
       </PageHeader>
       <StatGrid items={[{ label: "B2B Balance", value: <Taka value={data.b2bBalance} />, icon: Briefcase }]} />
+      <SectionCard className="mb-5" title="Balance chart" description="Daily opening, highest, lowest and closing balance">
+        <TradingChart title="B2B Balance" unit="৳" kinds={["candles", "area", "line"]} volume="Moved" height={320} data={balanceCandles(data.ledger)} />
+      </SectionCard>
       <SectionCard title="Transaction history">
         <DataTable name="b2b-ledger" columns={["Date", "Type", "Amount", "Balance After", "Reference", "Description"]} rows={data.ledger.map((l) => ({
           key: l.id, tag: l.type, search: `${l.reference} ${l.description} ${l.type}`, sort: [l.at, l.type, l.amount, l.balance, l.reference, l.description],

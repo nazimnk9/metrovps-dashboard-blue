@@ -61,7 +61,7 @@ export default async function Page({ params }: PageProps<"/cloud/[kind]">) {
       ]} />
       {needsServer && <div className="mb-4"><EmptyState><T>Order a server first.</T></EmptyState></div>}
       <SectionCard>
-        <DataTable bulk={{ action: bulkResources, options: [{ value: "pause", label: "Pause" }, { value: "resume", label: "Resume" }, { value: "delete", label: "Delete" }] }} name={kind} empty={`No ${spec.title.toLowerCase()} yet.`} columns={["Name", ...columns.map((f) => f.label), "Created", "Status", "Actions"]} rows={items.map((r) => ({
+        <DataTable bulk={{ action: bulkResources, options: [{ value: "pause", label: "Pause" }, { value: "resume", label: "Resume" }, { value: "delete", label: "Delete" }] }} name={kind} view="cards" empty={`No ${spec.title.toLowerCase()} yet.`} columns={["Name", ...columns.map((f) => f.label), "Created", "Status", "Actions"]} rows={items.map((r) => ({
           key: r.id, tag: r.status, search: `${r.name} ${Object.values(r.props).join(" ")}`,
           details: [...spec.fields.filter((f) => f.name !== "name" && !columns.includes(f)).map((f): [string, React.ReactNode] => [f.label, show(f, r.props[f.name])]), ["Monthly cost", <Taka key="c" value={spec.price?.(r.props) ?? 0} />], ["ID", r.id]],
           sort: [r.name, ...columns.map((f) => show(f, r.props[f.name])), r.created, r.status, ""],

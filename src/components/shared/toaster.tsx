@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { CircleCheck, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useT } from "@/components/i18n";
 
 /** Success messages live outside the form, so they survive when the form itself goes away. */
@@ -22,10 +22,13 @@ export function Toaster() {
 
   if (!item) return null;
   return (
-    <div key={item.id} role="status" className="fixed inset-x-4 bottom-4 z-[100] flex items-center gap-3 rounded-lg border bg-popover p-4 text-popover-foreground shadow-lg animate-in fade-in slide-in-from-bottom-4 sm:left-auto sm:w-90">
-      <CircleCheck aria-hidden className="size-5 shrink-0 text-success" />
-      <p className="flex-1 text-sm font-medium">{t(item.message)}</p>
-      <button type="button" onClick={() => setItem(null)} aria-label={t("Dismiss")} className="text-muted-foreground hover:text-foreground"><X className="size-4" /></button>
+    <div key={item.id} role="status" className="fixed top-3 left-1/2 z-[100] w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 animate-in overflow-hidden rounded-3xl bg-ink text-ink-foreground shadow-lift border border-input fade-in slide-in-from-top-6">
+      <div className="flex items-center gap-3 py-2.5 pr-3 pl-2.5">
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><Check aria-hidden className="size-4" strokeWidth={3} /></span>
+        <p className="text-sm font-semibold">{t(item.message)}</p>
+        <button type="button" onClick={() => setItem(null)} aria-label={t("Dismiss")} className="rounded-full p-1 text-muted-foreground hover:bg-card hover:text-foreground"><X className="size-4" /></button>
+      </div>
+      <span aria-hidden className="block h-0.5 origin-left animate-drain bg-primary" />
     </div>
   );
 }

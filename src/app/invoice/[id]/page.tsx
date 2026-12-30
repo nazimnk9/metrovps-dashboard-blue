@@ -41,7 +41,7 @@ export default async function Page({ params }: PageProps<"/invoice/[id]">) {
         </div>
       </div>
 
-      <Card className="print:border-0 print:shadow-none">
+      <Card className="overflow-hidden border-t-8 border-t-primary pt-8 print:border-0 print:shadow-none">
         <CardContent className="space-y-6 sm:px-10">
           <header className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -75,7 +75,7 @@ export default async function Page({ params }: PageProps<"/invoice/[id]">) {
             </div>
           </dl>
 
-          <div className="overflow-hidden rounded-md border">
+          <div className="overflow-hidden rounded-2xl border">
             <Table>
               <TableHeader className="bg-muted/60">
                 <TableRow>
@@ -103,13 +103,13 @@ export default async function Page({ params }: PageProps<"/invoice/[id]">) {
               </TableBody>
             </Table>
           </div>
-          <div className="text-right">
-            <p className="text-sm text-muted-foreground"><T>Total</T> <Taka value={invoice.amount} className="ml-3 text-xl font-bold text-foreground" /></p>
+          <div className="perforation -mx-6 px-6 pt-5 text-right sm:-mx-10 sm:px-10 print:before:hidden print:after:hidden">
+            <p className="text-sm text-muted-foreground"><T>Total</T> <Taka value={invoice.amount} className="ml-3 font-mono text-3xl font-bold text-foreground" /></p>
             {invoice.status === "unpaid" && <p className="text-sm font-medium text-destructive"><T>Amount due</T> <Taka value={invoice.amount} className="ml-3" /></p>}
           </div>
 
           {invoice.status === "unpaid" ? (
-            <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/50 p-4">
+            <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-muted/50 p-4">
               <div>
                 <p className="text-sm font-medium"><T>Pay from your wallet</T></p>
                 <p className="text-xs text-muted-foreground"><T>Balance</T> <Taka value={balance} /> <T>· after paying</T> <Taka value={Math.max(balance - invoice.amount, 0)} /></p>

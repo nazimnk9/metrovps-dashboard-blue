@@ -7,9 +7,9 @@ import { ActionForm } from "@/components/shared/action-form";
 import { CopyButton } from "@/components/shared/copy-button";
 import { DetailList } from "@/components/shared/detail-list";
 import { EmptyState } from "@/components/shared/empty-state";
-import { Meter } from "@/components/shared/meter";
 import { PageHeader } from "@/components/shared/page-header";
 import { PageTabs } from "@/components/shared/page-tabs";
+import { Ring } from "@/components/shared/ring";
 import { SectionCard } from "@/components/shared/section-card";
 import { Status } from "@/components/shared/status";
 import { Button } from "@/components/ui/button";
@@ -27,15 +27,6 @@ import { canOfferRetention, discountOf, round2 } from "@/lib/policy";
 import { loadAccount } from "@/server/account";
 
 export const metadata: Metadata = { title: "Server details" };
-
-function Gauge({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="space-y-1.5">
-      <p className="flex justify-between text-sm"><span className="text-muted-foreground"><T>{label}</T></span><b className="tabular-nums">{value}%</b></p>
-      <Meter value={value} label={label} className="h-2" />
-    </div>
-  );
-}
 
 export default async function Page({ params }: PageProps<"/servers/[id]">) {
   const { id } = await params;
@@ -64,15 +55,21 @@ export default async function Page({ params }: PageProps<"/servers/[id]">) {
       <PageTabs tabs={[
         { label: "Overview", content: (
           <div className="grid items-start gap-5 xl:grid-cols-12">
-            <SectionCard className="xl:col-span-8" title="Usage history" description="Sample data"><UsageHistory seed={s.id} cpu={s.cpu.at(-1) ?? 0} ram={s.ramUsed} traffic={quota ? Math.min(100, Math.round((traffic / quota) * 100)) : 0} /></SectionCard>
-            <SectionCard className="xl:col-span-4" title="Resources">
-              <div className="grid gap-4"><Gauge label="CPU" value={s.cpu.at(-1) ?? 0} /><Gauge label="Memory" value={s.ramUsed} /><Gauge label="Disk" value={s.diskUsed} /><Gauge label="Traffic" value={quota ? Math.min(100, Math.round((traffic / quota) * 100)) : 0} /></div>
-              <div className="mt-6 border-t pt-5"><PowerControls service={s} /></div>
-            </SectionCard>
+            {/* Control deck: live load and power, above everything else. */}
+            <div className="flex animate-rise flex-wrap items-center justify-between gap-6 rounded-3xl border bg-card p-6 shadow-soft xl:col-span-12">
+              <div className="flex flex-wrap gap-6 sm:gap-10">
+                {([["CPU", s.cpu.at(-1) ?? 0], ["Memory", s.ramUsed], ["Disk", s.diskUsed], ["Traffic", quota ? Math.min(100, Math.round((traffic / quota) * 100)) : 0]] as const).map(([label, value]) => <Ring key={label} label={label} value={value} />)}
+              </div>
+              <div className="space-y-3">
+                <p className="eyebrow"><T>Power</T></p>
+                <PowerControls service={s} />
+              </div>
+            </div>
+            <SectionCard className="xl:col-span-12" title="Usage history" description="Sample data"><UsageHistory seed={s.id} cpu={s.cpu.at(-1) ?? 0} ram={s.ramUsed} traffic={quota ? Math.min(100, Math.round((traffic / quota) * 100)) : 0} /></SectionCard>
             <SectionCard className="xl:col-span-8" title="Details"><DetailList items={info.map(([k, v]) => [k!, v] as const)} className="sm:grid-cols-2" /></SectionCard>
             <SectionCard className="xl:col-span-4" title="Recent activity">
               {events.length ? (
-                <ol className="space-y-4 border-l pl-4">{events.map((e) => <li key={e.id} className="text-sm"><b className="block font-medium">{e.action}</b><span className="text-xs break-words text-muted-foreground">{e.detail}</span></li>)}</ol>
+                <ol className="ml-2 space-y-5 border-l-4 border-primary/20">{events.map((e) => <li key={e.id} className="relative pl-5 text-sm before:absolute before:top-1 before:-left-[10px] before:size-4 before:rounded-full before:border-4 before:border-primary before:bg-card"><b className="block font-medium">{e.action}</b><span className="text-xs break-words text-muted-foreground">{e.detail}</span></li>)}</ol>
               ) : <EmptyState><T>No changes recorded yet.</T></EmptyState>}
             </SectionCard>
           </div>
@@ -148,7 +145,7 @@ export default async function Page({ params }: PageProps<"/servers/[id]">) {
               </div>
               <p className="mt-3 text-xs text-muted-foreground"><T>A locked server cannot be stopped, rebuilt or destroyed.</T></p>
             </SectionCard>
-            <SectionCard className="border-destructive/50 xl:col-span-2" title="Destroy server" description="Permanent. The server, its IP address and snapshots are removed.">
+            <SectionCard className="border-2 border-dashed border-destructive/50 xl:col-span-2" title="Destroy server" description="Permanent. The server, its IP address and snapshots are removed.">
               <ActionForm action={destroyServer} hidden={hidden} submit="Destroy server" variant="danger" confirm="This cannot be undone."
                 fields={[{ name: "confirmName", label: `Type ${s.hostname} to confirm`, wide: true }]} />
             </SectionCard>

@@ -4,88 +4,92 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * MetroVPS theme on the shadcn token set. Colours come from the logo:
- * sky #00b4ff → blue #0060ff, with the navy lettering as the text/dark base.
+ * "Metro Lines" theme in the logo's colours (green, amber and red only signal state): sky #00b4ff → blue #0062f0, with the navy
+ * of the lettering for text. Surfaces are white and light blue.
  */
 :root {
-  --radius: 0.625rem;
-  --background: #ffffff;
-  --foreground: #04101f;
+  --radius: 0.875rem;
+  --brand: #0062f0;
+  --brand-sky: #00b4ff;
+  --background: #f5faff;
+  --foreground: #0a2a5e;
   --card: #ffffff;
-  --card-foreground: #04101f;
+  --card-foreground: #0a2a5e;
   --popover: #ffffff;
-  --popover-foreground: #04101f;
-  --primary: #0062f0;
-  --primary-foreground: #ffffff;
-  --secondary: #eef5ff;
-  --secondary-foreground: #0a2a57;
-  --muted: #f2f6fc;
-  --muted-foreground: #586a86;
-  --accent: #eaf3ff;
-  --accent-foreground: #0050c8;
-  --destructive: #d22f43;
-  --success: #0b7a57;
-  --warning: #945800;
-  --border: #e0e8f3;
-  --input: #d6e1f0;
-  --ring: #3d8bff;
-  --chart-1: #0062f0;
-  --chart-2: #00b4ff;
-  --chart-3: #0a3d91;
-  --chart-4: #7cc8ff;
-  --chart-5: #5b6cff;
-  --sidebar: #f6f9fe;
-  --sidebar-foreground: #142642;
-  --sidebar-primary: #0062f0;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e5f0ff;
-  --sidebar-accent-foreground: #0050c8;
-  --sidebar-border: #e0e8f3;
-  --sidebar-ring: #3d8bff;
+  --popover-foreground: #0a2a5e;
+  --secondary: #e8f3ff;
+  --secondary-foreground: #0a2a5e;
+  --muted: #edf6ff;
+  --muted-foreground: #4a6590;
+  --destructive: #c81e3a;
+  --success: #087a4b;
+  --warning: #945900;
+  --border: #d8e9fb;
+  --input: #c3dcf7;
+
+  /* Highlight panels: a light blue band with navy lettering. */
+  --ink: #e2f1ff;
+  --ink-2: #d3e9ff;
+  --ink-foreground: #0a2a5e;
+
+  --line-general: #0062f0;
+  --line-infra: #0062f0;
+  --line-business: #0062f0;
+  --line-account: #0062f0;
+  --on-line: #ffffff;
 }
 
 .dark {
-  --background: #040b17;
-  --foreground: #eaf2fd;
-  --card: #081325;
-  --card-foreground: #eaf2fd;
-  --popover: #0a172c;
-  --popover-foreground: #eaf2fd;
-  --primary: #1a75ff;
-  --primary-foreground: #ffffff;
-  --secondary: #10233f;
-  --secondary-foreground: #eaf2fd;
-  --muted: #0e1d35;
-  --muted-foreground: #93a7c5;
-  --accent: #112849;
-  --accent-foreground: #7cc4ff;
-  --destructive: #f2707f;
-  --success: #3ecf9f;
-  --warning: #e3a640;
-  --border: #172a47;
-  --input: #213858;
-  --ring: #3d8bff;
-  --chart-1: #2b85ff;
-  --chart-2: #33c3ff;
-  --chart-3: #86a8ff;
-  --chart-4: #1b5fc4;
-  --chart-5: #8d7bff;
-  --sidebar: #061020;
-  --sidebar-foreground: #cfdcf0;
-  --sidebar-primary: #1a75ff;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #102441;
-  --sidebar-accent-foreground: #7cc4ff;
-  --sidebar-border: #172a47;
-  --sidebar-ring: #3d8bff;
+  --background: #071a38;
+  --foreground: #e8f3ff;
+  --card: #0c2348;
+  --card-foreground: #e8f3ff;
+  --popover: #0f2a54;
+  --popover-foreground: #e8f3ff;
+  --secondary: #13315f;
+  --secondary-foreground: #e8f3ff;
+  --muted: #112c57;
+  --muted-foreground: #9dbbe4;
+  --destructive: #ff7a8a;
+  --success: #41d69c;
+  --warning: #ffbd5a;
+  --border: #1c3d6e;
+  --input: #27497c;
+
+  --ink: #12305e;
+  --ink-2: #17396d;
+  --ink-foreground: #e8f3ff;
+
+  --line-general: #3f97ff;
+  --line-infra: #3f97ff;
+  --line-business: #3f97ff;
+  --line-account: #3f97ff;
+  --on-line: #04142e;
 }
 
+/* The current line repaints everything that uses the accent colour, portals included. */
+:root,
+[data-line] {
+  --primary: var(--line-infra);
+  --primary-foreground: var(--on-line);
+  --ring: var(--primary);
+  --accent: color-mix(in oklab, var(--primary) 11%, var(--card));
+  --accent-foreground: var(--primary);
+  --chart-1: var(--primary);
+}
+[data-line="general"] { --primary: var(--line-general); }
+[data-line="infrastructure"] { --primary: var(--line-infra); }
+[data-line="business"] { --primary: var(--line-business); }
+[data-line="account"] { --primary: var(--line-account); }
+
 @theme inline {
-  --font-sans: var(--font-inter), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --font-sans: var(--font-body), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display-face), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-code), var(--font-bengali), ui-monospace, monospace;
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 3px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 6px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -106,35 +110,61 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
+  --color-brand: var(--brand);
+  --color-brand-sky: var(--brand-sky);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-foreground: var(--ink-foreground);
+  --shadow-soft: 0 1px 2px rgb(0 82 204 / 0.06), 0 12px 28px -20px rgb(0 82 204 / 0.35);
+  --shadow-lift: 0 2px 4px rgb(0 82 204 / 0.06), 0 22px 40px -22px rgb(0 82 204 / 0.45);
+  --animate-rise: rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  --animate-drain: drain 4s linear forwards;
+  --animate-flow: flow 1.6s linear infinite;
+  @keyframes rise { from { opacity: 0; translate: 0 14px; } }
+  @keyframes drain { to { scale: 0 1; } }
+  @keyframes flow { to { stroke-dashoffset: -40; } }
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
     scrollbar-width: thin;
-    scrollbar-color: var(--border) transparent;
+    scrollbar-color: var(--input) transparent;
   }
   body {
     @apply bg-background text-foreground antialiased;
+    background-image: radial-gradient(color-mix(in oklab, var(--foreground) 7%, transparent) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
   }
   button:not(:disabled),
   [role="button"],
   summary {
     cursor: pointer;
   }
+  summary::-webkit-details-marker { display: none; }
+  summary { list-style: none; }
+}
+
+@layer components {
+  /* Stacked records, each its own ticket. */
+  .tile-list { @apply flex flex-col gap-2; }
+  .tile-list > li { @apply rounded-2xl border bg-background/60 px-4 py-3 text-sm transition-all hover:-translate-y-px hover:border-primary/40 hover:shadow-soft; }
+  /* Small uppercase signage label. */
+  .eyebrow { @apply text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase; }
+  /* The torn edge between a ticket and its stub. */
+  .perforation { @apply relative border-t-2 border-dashed; }
+  .perforation::before,
+  .perforation::after { @apply absolute -top-[11px] size-5 rounded-full border bg-background content-['']; }
+  .perforation::before { @apply -left-[11px]; }
+  .perforation::after { @apply -right-[11px]; }
+}
+
+/* Usage bars are drawn as separate ticks. */
+@utility meter-ticks {
+  mask-image: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 6px);
 }
 
 /* Radix Select hides its scrollbar with an injected <style>; declared here so it also holds under the CSP. */
@@ -142,8 +172,13 @@
   scrollbar-width: thin;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
 @media print {
   .no-print {
     display: none !important;
   }
+  body { background-image: none; }
 }

@@ -1,47 +1,56 @@
 "use client";
 import { useState } from "react";
-import { ColumnChart } from "@/components/shared/charts";
-import { Button } from "@/components/ui/button";
+import { cn } from "cn";
+import { TradingChart } from "@/components/shared/trading-chart";
 import { useT } from "@/components/i18n";
+import { sampleCandles } from "@/lib/candles";
 
-const RANGES = [["24h", "24 hours", 24, "h"], ["7d", "7 days", 28, "d"], ["30d", "30 days", 30, "d"]] as const;
+const RANGES = [["24h", 48], ["7d", 56], ["30d", 60]] as const;
+type Range = (typeof RANGES)[number][0];
 
-/** Sample history: the same server and range always draw the same columns, ending at the current value. */
-function series(seed: string, end: number, points: number) {
-  let n = [...seed].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
-  const values = Array.from({ length: points - 1 }, () => {
-    n = (Math.imul(n, 1664525) + 1013904223) >>> 0;
-    return Math.min(100, Math.max(2, end + (n % 37) - 18));
-  });
-  return [...values, end];
-}
+/** How long ago each candle was, newest on the right. */
+const ago = (range: Range, points: number) => (i: number) => {
+  const back = points - 1 - i;
+  if (!back) return "now";
+  return range === "24h" ? `-${+(back / 2).toFixed(1)}h` : range === "7d" ? `-${+(back / 8).toFixed(1)}d` : `-${+(back / 2).toFixed(1)}d`;
+};
 
 export function UsageHistory({ seed, cpu, ram, traffic }: { seed: string; cpu: number; ram: number; traffic: number }) {
-  const [range, setRange] = useState<(typeof RANGES)[number][0]>("24h");
+  const [range, setRange] = useState<Range>("24h");
+  const [metric, setMetric] = useState("CPU");
   const t = useT();
-  const [, , points] = RANGES.find((r) => r[0] === range)!;
-  const metrics = [["CPU", cpu], ["Memory", ram], ["Traffic", traffic]] as const;
-  // How long ago each column was, newest on the right.
-  const ago = (i: number) => {
-    const back = points - 1 - i;
-    if (!back) return "now";
-    return range === "24h" ? `-${back}h` : range === "7d" ? `-${+(back / 4).toFixed(1)}d` : `-${back}d`;
-  };
+  const points = RANGES.find((r) => r[0] === range)![1];
+  const metrics = ([["CPU", cpu], ["Memory", ram], ["Traffic", traffic]] as const).map(([label, value]) => {
+    const data = sampleCandles(`${seed}${label}${range}`, value, points, ago(range, points));
+    return { label, value, data, change: value - data[0]!.o };
+  });
+  const active = metrics.find((m) => m.label === metric)!;
   return (
     <div>
-      <div className="mb-4 flex gap-1">
-        {RANGES.map(([id, label]) => (
-          <Button key={id} type="button" size="sm" variant={range === id ? "default" : "outline"} aria-pressed={range === id} onClick={() => setRange(id)}>{t(label)}</Button>
+      {/* A watchlist: each metric is a ticker, and picking one loads it into the chart. */}
+      <div className="mb-4 grid grid-cols-3 gap-2">
+        {metrics.map((m) => (
+          <button key={m.label} type="button" aria-pressed={metric === m.label} onClick={() => setMetric(m.label)}
+            className={cn("min-w-0 rounded-2xl border p-3 text-left transition-all", metric === m.label ? "border-primary bg-accent shadow-soft" : "bg-background/60 hover:border-primary/50")}>
+            <span className="eyebrow block truncate">{t(m.label)}</span>
+            <span className="flex flex-wrap items-baseline justify-between gap-x-2 font-mono tabular-nums">
+              <b className="text-xl">{m.value}%</b>
+              <span className={cn("text-[11px] font-bold", m.change > 0 ? "text-success" : m.change < 0 ? "text-destructive" : "text-muted-foreground")}>{m.change > 0 ? "▲" : m.change < 0 ? "▼" : "●"} {Math.abs(m.change)}%</span>
+            </span>
+          </button>
         ))}
       </div>
-      <div className="grid gap-6">
-        {metrics.map(([label, value]) => (
-          <div key={label} className="min-w-0 space-y-2">
-            <p className="flex justify-between text-sm"><span className="font-medium">{t(label)}</span><span className="text-muted-foreground tabular-nums">{value}%</span></p>
-            <ColumnChart title={t(label)} max={100} suffix="%" height={130} data={series(`${seed}${label}${range}`, value, points).map((v, i) => ({ label: ago(i), value: v }))} />
+      <TradingChart
+        data={active.data} title={active.label} volume="Vol" height={360}
+        toolbar={
+          <div className="flex gap-1 rounded-full border bg-background/60 p-1">
+            {RANGES.map(([id]) => (
+              <button key={id} type="button" aria-pressed={range === id} onClick={() => setRange(id)}
+                className={cn("h-7 rounded-full px-3 font-mono text-[11px] font-bold uppercase transition-colors", range === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent")}>{id}</button>
+            ))}
           </div>
-        ))}
-      </div>
+        }
+      />
     </div>
   );
 }

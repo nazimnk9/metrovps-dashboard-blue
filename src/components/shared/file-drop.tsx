@@ -10,8 +10,8 @@ export function FileDrop({ name, accept, label }: { name: string; accept?: strin
   const [file, setFile] = useState("");
   const Icon = file ? FileCheck : Upload;
   return (
-    <span className={cn("relative flex items-center gap-3 rounded-lg border border-dashed p-4 transition-colors hover:border-primary has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50", file && "border-success bg-success/5")}>
-      <span className={cn("grid size-10 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground", file && "bg-success/10 text-success")}><Icon className="size-4" /></span>
+    <span className={cn("relative flex items-center gap-3 rounded-3xl border-2 border-dashed bg-background/60 p-5 transition-colors hover:border-primary has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50", file && "border-success bg-success/5")}>
+      <span className={cn("grid size-10 shrink-0 place-items-center rounded-2xl bg-muted text-muted-foreground", file && "bg-success/10 text-success")}><Icon className="size-4" /></span>
       <span className="min-w-0">
         <span className="block truncate text-sm font-medium">{file || t("Drop a file here")}</span>
         <span className="block text-xs text-muted-foreground">{t(file ? "Click to choose another" : "or click to browse")}</span>

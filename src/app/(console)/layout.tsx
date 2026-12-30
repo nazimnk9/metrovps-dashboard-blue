@@ -1,11 +1,9 @@
 import type { Route } from "next";
 import { cookies } from "next/headers";
-import { AppHeader } from "@/components/layout/app-header";
-import { AppSidebar } from "@/components/layout/app-sidebar";
+import { AppShell } from "@/components/layout/app-shell";
 import { LangToggle, ThemeToggle } from "@/components/layout/preferences";
 import type { OwnedLink, Summary } from "@/components/layout/types";
 import { Toaster } from "@/components/shared/toaster";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { ChatWidget } from "@/features/chat/widget";
 import { alertsFor } from "@/lib/alerts";
 import { loadAccount } from "@/server/account";
@@ -32,15 +30,12 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
   const lang = jar.get("lang")?.value === "bn" ? "bn" : "en";
 
   return (
-    <SidebarProvider defaultOpen={jar.get("sidebar_state")?.value !== "false"}>
+    <>
       <Toaster />
-      <AppSidebar user={user} summary={summary} unread={alerts.length} />
-      {/* min-w-0 lets wide tables scroll inside the inset instead of widening the page. */}
-      <SidebarInset className="min-w-0">
-        <AppHeader user={user} summary={summary} alerts={alerts} owned={owned} preferences={<><LangToggle lang={lang} /><ThemeToggle /></>} />
-        <div className="w-full px-4 pt-2 pb-24 2xl:px-6">{children}</div>
-      </SidebarInset>
+      <AppShell user={user} summary={summary} alerts={alerts} owned={owned} defaultOpen={jar.get("sidebar_state")?.value !== "false"} preferences={<><LangToggle lang={lang} /><ThemeToggle /></>}>
+        {children}
+      </AppShell>
       <ChatWidget messages={data.chat} />
-    </SidebarProvider>
+    </>
   );
 }

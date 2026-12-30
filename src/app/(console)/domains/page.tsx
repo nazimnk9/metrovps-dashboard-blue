@@ -34,7 +34,7 @@ export default async function Page() {
         { label: "Auto-renew on", value: domains.filter((d) => d.autoRenew).length, icon: RefreshCw },
       ]} />
       <SectionCard>
-        <DataTable name="domains" columns={["Domain", "Registered", "Next due", "Auto-renew", "Status", "Actions"]} rows={domains.map((d) => {
+        <DataTable name="domains" view="cards" columns={["Domain", "Registered", "Next due", "Auto-renew", "Status", "Actions"]} rows={domains.map((d) => {
           const stage = d.status === "active" ? domainStage(d.nextDue) : d.status;
           const cost = DOMAIN_PRICE + (stage === "redemption" ? DOMAIN_LIFE.redemptionFee : 0);
           return {

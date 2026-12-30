@@ -9,7 +9,6 @@ import { SectionCard } from "@/components/shared/section-card";
 import { Status } from "@/components/shared/status";
 import { Taka } from "@/components/shared/taka";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { DOMAIN_PRICE, EXTENSIONS } from "@/lib/catalog";
 import { registerDomain } from "./actions";
@@ -35,26 +34,25 @@ export function DomainSearch({ owned }: { owned: string[] }) {
   return (
     <div className="space-y-4">
       <PageHeader title="Find your .BD domain" description="Secure your digital identity in Bangladesh with local support and instant DNS control." />
-      <Card>
-        <CardContent>
-          <form onSubmit={search} className="flex flex-col gap-2 sm:flex-row">
+      <div className="animate-rise rounded-[2rem] bg-ink px-5 py-10 text-center text-ink-foreground shadow-soft sm:px-10">
+          <form onSubmit={search} className="mx-auto flex max-w-2xl flex-col gap-2 rounded-[2rem] sm:flex-row sm:rounded-full sm:bg-card sm:p-2">
             <label className="sr-only" htmlFor="domain-query">{t("Domain name")}</label>
-            <Input id="domain-query" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Enter your desired domain name")} className="h-10 flex-1" />
+            <Input id="domain-query" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Enter your desired domain name")} className="h-12 flex-1 rounded-full border-transparent bg-card text-center font-mono text-foreground sm:text-left" />
             <Button size="lg"><Search />{t("Search Domain")}</Button>
           </form>
-          {error && <p role="alert" className="mt-2 text-sm font-medium text-destructive">{t(error)}</p>}
-          <p className="mt-3 text-xs text-muted-foreground">{t(".BD domain registration")} · {t("From")} <Taka value={DOMAIN_PRICE} className="font-medium text-foreground" /> {t("/ year")}</p>
-        </CardContent>
-      </Card>
+          {error && <p role="alert" className="mt-3 text-sm font-bold text-destructive">{t(error)}</p>}
+          <p className="mt-4 text-xs text-muted-foreground">{t(".BD domain registration")} · {t("From")} <Taka value={DOMAIN_PRICE} className="font-bold text-foreground" /> {t("/ year")}</p>
+          <ul aria-hidden className="mt-4 flex flex-wrap justify-center gap-2">{EXTENSIONS.map((e) => <li key={e} className="rounded-full border border-primary/30 bg-card px-3 py-1 font-mono text-xs">{e}</li>)}</ul>
+      </div>
 
       {label && (
         <SectionCard title={`Results for ${label}`}>
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="space-y-2">
             {EXTENSIONS.map((ext) => {
               const domain = label + ext;
               const selected = picked === domain;
               return (
-                <div key={ext} className={cn("flex flex-wrap items-center gap-3 rounded-lg border p-3", selected && "border-primary bg-accent")}>
+                <div key={ext} className={cn("flex flex-wrap items-center gap-3 rounded-full border bg-background/60 py-2 pr-2 pl-5 transition-all hover:border-primary/50 max-sm:rounded-3xl", selected && "border-primary bg-accent")}>
                   <span className="mr-auto font-mono text-sm font-semibold break-all">{domain}</span>
                   {taken(domain) ? (
                     <span className="flex items-center gap-2 text-xs text-muted-foreground"><Status value="unpaid" />{t("Not available")}</span>
@@ -86,7 +84,7 @@ export function DomainSearch({ owned }: { owned: string[] }) {
             </details>
           ))}
         </div>
-        <p className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning/10 p-3 text-sm"><TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" /><span><b className="font-semibold">{t("3-day verification window.")}</b> {t("All documents must reach us within 3 days of payment or BTCL suspends the domain automatically.")}</span></p>
+        <p className="flex items-start gap-2 rounded-2xl border border-warning/30 bg-warning/10 p-3 text-sm"><TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" /><span><b className="font-semibold">{t("3-day verification window.")}</b> {t("All documents must reach us within 3 days of payment or BTCL suspends the domain automatically.")}</span></p>
       </SectionCard>
     </div>
   );

@@ -29,9 +29,9 @@ export default async function Page() {
       ]} />
       <SectionCard title="Your referral link">
         <div className="flex flex-wrap gap-2"><Input readOnly value={link} aria-label="Referral link" className="min-w-0 flex-1 font-mono" /><CopyButton value={link} /></div>
-        <ol className="mt-6 grid gap-4 md:grid-cols-3">
+        <ol className="relative mt-8 grid gap-4 before:absolute before:top-5 before:right-[16%] before:left-[16%] before:h-1.5 before:rounded-full before:bg-primary/25 max-md:before:hidden md:grid-cols-3">
           {["Share your link", "Your friend orders a server", "Credit lands in your wallet"].map((step, i) => (
-            <li key={step} className="rounded-lg border p-4"><span className="grid size-8 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">{i + 1}</span><p className="mt-3 text-sm font-medium"><T>{step}</T></p></li>
+            <li key={step} className="relative flex flex-col items-center gap-3 text-center"><span className="grid size-11 place-items-center rounded-full border-4 border-primary bg-card font-mono font-bold text-primary">{i + 1}</span><p className="text-sm font-bold"><T>{step}</T></p></li>
           ))}
         </ol>
         <p className="mt-4 text-xs text-muted-foreground"><T>Commission is paid on invoices in the first year, and reaches your wallet after a 30 day hold.</T></p>

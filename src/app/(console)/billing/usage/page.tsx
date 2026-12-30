@@ -3,6 +3,7 @@ import { CalendarDays, CalendarRange, Gauge, Wallet } from "lucide-react";
 import { T } from "@/components/i18n";
 import { ActionForm } from "@/components/shared/action-form";
 import { Meter } from "@/components/shared/meter";
+import { Paged } from "@/components/shared/paged";
 import { PageHeader } from "@/components/shared/page-header";
 import { SectionCard } from "@/components/shared/section-card";
 import { StatGrid } from "@/components/shared/stat-grid";
@@ -35,14 +36,14 @@ export default async function Page() {
       ]} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <SectionCard title="Cost by resource">
-          <ul className="space-y-4">
+          <Paged className="tile-list">
             {lines.map((l) => (
-              <li key={`${l.kind}-${l.label}`} className="space-y-1.5">
-                <p className="flex justify-between gap-3 text-sm"><span className="min-w-0 truncate"><b className="font-medium">{l.label}</b> <span className="text-muted-foreground">· <T>{l.kind}</T></span></span><Taka value={l.cost} /></p>
+              <li key={`${l.kind}-${l.label}`} className="space-y-2">
+                <p className="flex justify-between gap-3 text-sm"><span className="min-w-0 truncate"><b className="font-medium">{l.label}</b> <span className="text-muted-foreground">· <T>{l.kind}</T></span></span><Taka value={l.cost} className="font-mono font-bold" /></p>
                 <Meter value={l.cost} max={lines[0]!.cost} label={l.label} neutral />
               </li>
             ))}
-          </ul>
+          </Paged>
         </SectionCard>
         <SectionCard title="Monthly budget">
           <ActionForm key={budget} action={setBudget} submit="Save budget" fields={[{ name: "budget", type: "number", label: "Budget (BDT)", value: String(budget), wide: true }]} />

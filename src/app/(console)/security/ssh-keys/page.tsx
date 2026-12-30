@@ -21,7 +21,7 @@ export default async function Page() {
         </FormSheet>
       </PageHeader>
       <SectionCard>
-        <DataTable name="ssh-keys" empty="No SSH keys yet." columns={["Name", "Public key", "Added", "Actions"]} rows={sshKeys.map((k) => ({
+        <DataTable name="ssh-keys" view="cards" empty="No SSH keys yet." columns={["Name", "Public key", "Added", "Actions"]} rows={sshKeys.map((k) => ({
           key: k.id, search: k.name, sort: [k.name, k.publicKey, k.added, ""],
           cells: [<b key="n" className="font-medium">{k.name}</b>, <span key="p" className="block max-w-xs truncate font-mono text-xs text-muted-foreground">{k.publicKey}</span>, date(k.added), <ActionForm key="d" action={removeSshKey} hidden={{ id: k.id }} submit="Delete" variant="danger" small confirm={`Delete the key "${k.name}"?`} />],
         }))} />

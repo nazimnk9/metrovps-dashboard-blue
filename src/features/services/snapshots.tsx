@@ -2,6 +2,7 @@ import { History } from "lucide-react";
 import { T } from "@/components/i18n";
 import { ActionForm } from "@/components/shared/action-form";
 import { EmptyState } from "@/components/shared/empty-state";
+import { Paged } from "@/components/shared/paged";
 import { SectionCard } from "@/components/shared/section-card";
 import { Badge } from "@/components/ui/badge";
 import { dateTime, SNAPSHOT_LIMIT } from "@/lib/catalog";
@@ -15,10 +16,10 @@ export function Snapshots({ service }: { service: Service }) {
   return (
     <SectionCard title="Snapshots" description={`${used} of ${SNAPSHOT_LIMIT} used · restore a copy of the disk to roll this server back`} className="xl:col-span-8">
       {used ? (
-        <ul className="divide-y">
+        <Paged className="tile-list">
           {service.snapshots.map((snap) => (
-            <li key={snap.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0">
-              <span className="grid size-9 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground"><History className="size-4" /></span>
+            <li key={snap.id} className="flex flex-wrap items-center gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-primary"><History className="size-4" /></span>
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-2 text-sm font-medium"><T>{snap.label}</T><Badge variant="secondary" className="capitalize"><T>{snap.trigger}</T></Badge></span>
                 <span className="block text-xs text-muted-foreground">{dateTime(snap.createdAt)} · {size(snap.sizeMb)}</span>
@@ -31,7 +32,7 @@ export function Snapshots({ service }: { service: Service }) {
               </span>
             </li>
           ))}
-        </ul>
+        </Paged>
       ) : <EmptyState><T>No snapshots yet. Create one before an upgrade so you can roll back.</T></EmptyState>}
       <div className="mt-4 border-t pt-4">
         {used >= SNAPSHOT_LIMIT ? (

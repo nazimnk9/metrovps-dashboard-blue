@@ -3,13 +3,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { Search, Star } from "lucide-react";
 import { cn } from "cn";
-import { useT } from "@/components/i18n";
+import { useT, Title } from "@/components/i18n";
 import { EmptyState } from "@/components/shared/empty-state";
 import { toast } from "@/components/shared/toaster";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { LINES } from "@/config/lines";
 import { GROUPS } from "@/config/nav";
 import { togglePin } from "@/features/resources/actions";
 
@@ -46,35 +44,35 @@ export function Hub({ counts, pins }: { counts: Record<string, number>; pins: st
   const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => `${g.title} ${i.label} ${OPERATIONS[i.href] ?? "create edit pause resume delete duplicate bulk"}`.toLowerCase().includes(q)) })).filter((g) => g.items.length);
   return (
     <section aria-label="All services and operations">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold tracking-tight">{t("All services and operations")}</h2>
-        <div className="relative w-full sm:w-80">
-          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Search e.g. restore, invoice")} aria-label={t("Find a service or operation")} className="pl-8" />
-        </div>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-bold tracking-tight"><Title>All services and operations</Title></h2>
+        <label className="flex h-11 w-full items-center gap-2 rounded-full border border-input bg-card px-4 shadow-soft focus-within:border-primary sm:w-96">
+          <Search aria-hidden className="size-4 text-muted-foreground" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Search e.g. restore, invoice")} aria-label={t("Find a service or operation")} className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
+        </label>
       </div>
       {!groups.length && <EmptyState>{t("Nothing matches “")}{query}”.</EmptyState>}
-      <div className="gap-4 sm:columns-2 xl:columns-3">
+      <div className="space-y-3">
         {groups.map((g) => (
-          <Card key={g.title} className="mb-4 break-inside-avoid gap-2 py-4">
-            <CardHeader className="px-4">
-              <CardTitle className="flex items-center gap-2 text-sm"><g.icon className="size-4 text-primary" />{t(g.title)}</CardTitle>
-            </CardHeader>
-            <CardContent className="px-2">
-              <ul>
-                {g.items.map((i) => (
-                  <li key={i.href} className="flex items-center gap-1">
-                    <Link href={i.href} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground">
-                      <i.icon className="size-4 shrink-0 text-muted-foreground" />
-                      <span className="min-w-0 flex-1 truncate">{t(i.label)}</span>
-                      {counts[i.href] !== undefined && <Badge variant="secondary">{counts[i.href]}</Badge>}
-                    </Link>
-                    <PinButton href={i.href} pinned={pins.includes(i.href)} label={i.label} />
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
+          <div key={g.title} data-line={LINES[g.section].key} className="grid overflow-hidden rounded-3xl border bg-card shadow-soft lg:grid-cols-[13rem_minmax(0,1fr)]">
+            <h3 className="flex items-center gap-3 bg-accent px-5 py-4 text-base font-bold">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><g.icon className="size-5" /></span>
+              <span><Title>{g.title}</Title><span className="block font-sans text-xs font-medium text-muted-foreground">{g.items.length} {t("stations")}</span></span>
+            </h3>
+            <ul className="flex flex-wrap content-center gap-2 p-4">
+              {g.items.map((i) => (
+                <li key={i.href} className="flex items-center rounded-full border bg-background/60 pr-1 transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-soft">
+                  <Link href={i.href} className="flex items-center gap-2 py-1.5 pr-2 pl-2 text-sm font-semibold">
+                    <span aria-hidden className="size-3 rounded-full border-[3px] border-primary" />
+                    <i.icon className="size-4 text-muted-foreground" />
+                    {t(i.label)}
+                    {counts[i.href] !== undefined && <span className="rounded-full bg-primary px-1.5 font-mono text-[10px] leading-4 text-primary-foreground">{counts[i.href]}</span>}
+                  </Link>
+                  <PinButton href={i.href} pinned={pins.includes(i.href)} label={i.label} />
+                </li>
+              ))}
+            </ul>
+          </div>
         ))}
       </div>
     </section>

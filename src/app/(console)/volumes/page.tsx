@@ -31,7 +31,7 @@ export default async function Page() {
         { label: "Monthly cost", value: <Taka value={total * VOLUME_PRICE_PER_GB} />, icon: CreditCard },
       ]} />
       <SectionCard>
-        <DataTable name="volumes" empty="No volumes yet." columns={["Name", "Size", "Region", "Attached to", "Created", "Actions"]} rows={volumes.map((v) => {
+        <DataTable name="volumes" view="cards" empty="No volumes yet." columns={["Name", "Size", "Region", "Attached to", "Created", "Actions"]} rows={volumes.map((v) => {
           const server = services.find((s) => s.id === v.serviceId);
           return {
             key: v.id, search: `${v.name} ${v.region} ${server?.hostname ?? ""}`, tag: server ? "attached" : "available",

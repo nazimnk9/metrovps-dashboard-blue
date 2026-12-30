@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { T } from "@/components/i18n";
 import { ActionForm } from "@/components/shared/action-form";
 import { EmptyState } from "@/components/shared/empty-state";
+import { Paged } from "@/components/shared/paged";
 import { PageHeader } from "@/components/shared/page-header";
 import { SectionCard } from "@/components/shared/section-card";
 import { Button } from "@/components/ui/button";
@@ -24,15 +25,17 @@ export default async function Page() {
       </PageHeader>
       <SectionCard>
         {alerts.length ? (
-          <ul className="divide-y">
+          <Paged className="relative space-y-3 before:absolute before:top-4 before:bottom-4 before:left-[7px] before:w-1 before:rounded-full before:bg-primary/20">
             {alerts.map((a) => (
-              <li key={a.id} className={cn("flex flex-wrap items-center gap-3 py-3 text-sm", a.read ? "text-muted-foreground" : "font-medium")}>
-                <span aria-hidden className={cn("size-2 rounded-full", a.read ? "bg-border" : "bg-primary")} />
+              <li key={a.id} className="relative flex items-center gap-4">
+                <span aria-hidden className={cn("relative size-[18px] shrink-0 rounded-full border-4", a.read ? "border-muted-foreground/40 bg-card" : "border-primary bg-primary ring-4 ring-primary/20")} />
+                <div className={cn("flex min-w-0 flex-1 flex-wrap items-center gap-3 rounded-2xl border bg-background/60 px-4 py-3 text-sm transition-all hover:translate-x-1 hover:border-primary/50", a.read ? "text-muted-foreground" : "font-bold")}>
                 <Link href={a.href} className="mr-auto hover:text-primary">{a.text}</Link>
                 {!a.read && <ActionForm action={markAlerts} hidden={{ ids: a.id }} submit="Mark read" variant="ghost" small />}
+                </div>
               </li>
             ))}
-          </ul>
+          </Paged>
         ) : <EmptyState><T>You are all caught up.</T></EmptyState>}
       </SectionCard>
     </>

@@ -12,8 +12,8 @@ export function Notice({ state }: { state: FormState }) {
   const Icon = state.ok ? CircleCheck : CircleAlert;
   return (
     <p role={state.ok ? "status" : "alert"} className={state.ok
-      ? "flex items-start gap-2 rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm text-success"
-      : "flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"}>
+      ? "flex items-start gap-2 rounded-2xl border border-success/30 bg-success/10 px-3 py-2 text-sm text-success"
+      : "flex items-start gap-2 rounded-2xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"}>
       <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
       <span>{t(state.message)}</span>
     </p>
